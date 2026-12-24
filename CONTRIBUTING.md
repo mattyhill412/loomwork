@@ -4,7 +4,7 @@ Bug reports, ideas and pull requests are welcome. For a large change, open an is
 
 ## Set up
 
-You need Windows, Node.js 26 or newer with npm, and Git for Windows in its default folder (`C:\Program Files\Git`; the scripts in `tools/agents/` expect it there).
+You need Windows, Node.js 26 or newer with npm, and Git for Windows in its default folder (`C:\Program Files\Git`; the scripts in `tools/agents/` expect it there). On an Apple Silicon Mac you need Node.js and git; the `npm` commands below work the same, but the scripts in `tools/agents/` are Windows only.
 
 ```powershell
 cd app
@@ -27,7 +27,7 @@ Or run both from the repo root. This must print `CHECK OK` before you commit:
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/agents/check.ps1
 ```
 
-Put Vitest tests next to the code (`*.test.ts` or `*.test.tsx`). Tests must not call the real `claude` or the network: use temp folders and the fakes in the `fixtures/` folders. CI runs the type check, the tests and a build on every pull request.
+Put Vitest tests next to the code (`*.test.ts` or `*.test.tsx`). Tests must not call the real `claude` or the network: use temp folders and the fakes in the `fixtures/` folders. CI runs the type check, the tests and a build on every pull request, on Windows and on a Mac. Take the platform as a parameter (`process.platform` by default) so both can be tested anywhere.
 
 ## Code layout
 

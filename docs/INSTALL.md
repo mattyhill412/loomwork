@@ -1,6 +1,6 @@
 # Installing Loomwork
 
-Loomwork is a Windows app (64-bit, Windows 10 or 11). It installs just for you, with no admin prompt.
+Loomwork is a Windows app (64-bit, Windows 10 or 11). It installs just for you, with no admin prompt. There is also an experimental Mac build: see [Mac (experimental)](#mac-experimental).
 
 ## 1. Get the installer
 
@@ -71,12 +71,38 @@ Use **Settings → Apps → Installed apps → Loomwork → Uninstall**. Your da
 
 **Unity editor not found.** Install the project's exact editor version through Unity Hub into the default folder.
 
+## Mac (experimental)
+
+The Mac build is new and lightly tested. It needs a Mac with **Apple Silicon** (M1 or newer) and macOS 13 or newer, which Claude Code also needs. **Unity projects aren't supported on Mac yet.** Everything else in Loomwork works.
+
+### Install
+1. Open <https://github.com/mattyhill412/loomwork/releases> and download `Loomwork-<version>-mac-arm64.dmg` from **Assets**. If a version doesn't have one, there's no Mac download for it yet.
+2. Open the `.dmg` and drag **Loomwork** to **Applications**.
+3. Open Loomwork from Applications. The first time, macOS stops it, because the app isn't signed with an Apple developer certificate or checked by Apple. Only continue if you downloaded it from the page above:
+   1. Close the message.
+   2. Open **System Settings > Privacy & Security** and scroll down to **Security**.
+   3. Click **Open Anyway** next to the message about Loomwork, then confirm with your password. The button is there for about an hour after you tried to open the app.
+
+   macOS remembers your choice for this copy of the app. It may ask again after an update.
+
+### What else the Mac needs
+- **Claude Code**, installed and signed in by you. In Terminal, run `curl -fsSL https://claude.ai/install.sh | bash`, open a new Terminal window, then run `claude` and sign in.
+- **Git**. In Terminal, run `xcode-select --install`.
+- Optional: the **GitHub CLI**, for the GitHub features and for downloading updates inside Loomwork. Run `brew install gh` if you use Homebrew, or download it from <https://cli.github.com>.
+
+Restart Loomwork after installing any of these.
+
+### Updating and uninstalling
+- **Update:** download the new `.dmg` (or use **Settings > Updates**, which opens it for you), quit Loomwork, then drag the new app to Applications and replace the old one. Your projects and settings are kept.
+- **Uninstall:** quit Loomwork and move it from Applications to the Trash. Your data stays in `~/Library/Application Support/Loomwork`; delete that folder too if you want it gone.
+
 ## For maintainers: how releases are built
 
 Pushing a version branch builds and publishes a release automatically (`.github/workflows/ci.yml`, job `release`):
 - Push with `git push origin dev:refs/heads/vX.Y.Z` (or `vX.Y.Za` for a letter follow-up).
 - The job runs only after the `check` job passes. It builds on `windows-latest` with `npm ci && npm run dist`. Then it creates or updates the GitHub Release named after the branch, points a tag with the same name at the pushed commit, and attaches the installer `.exe` and the portable `.zip`.
 - **Version rule:** the branch name without the leading `v` and without a trailing letter must equal `version` in `app/package.json`. `v0.4.0` and `v0.4.0a` both need `0.4.0`. If they disagree, or the branch isn't `vX.Y.Z[a-z]`, the job fails before building. Bump `app/package.json` before you push.
+- **Mac:** the `mac-dmg` job builds the `.dmg` on `macos-latest` after `check-mac` passes, checks its ad-hoc signature and architecture, and runs the packaged app in smoke mode. The `release-mac` job then adds it to the release and mentions it in the notes. If any Mac job fails, the Windows release is published as usual, without a new `.dmg`. `ci/**` branches build the `.dmg` too, as a workflow artifact only.
 - While the version is `0.x`, the release is marked **Pre-release**.
 - Pushing the same branch again rebuilds it, moves the tag to the new commit and replaces the files.
 - The tag and branch share a name, so in a local clone use `refs/heads/v0.4.0` or `refs/tags/v0.4.0` if git says a name is ambiguous.

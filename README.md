@@ -14,7 +14,7 @@ Everything runs on your own machine, with your own Claude Code CLI and your own 
 Unity projects get the most support: compile checks, tests, builds and model export.
 
 ## Requirements
-- Windows 10 or 11 (64-bit).
+- Windows 10 or 11 (64-bit). There is also an experimental Mac build: Apple Silicon only, and no Unity projects yet. See [Mac (experimental)](docs/INSTALL.md#mac-experimental).
 - [Claude Code](https://code.claude.com/docs), installed and signed in by you with your Claude subscription or API key. Parallel workers use up plan limits faster than a single session.
 - [Git for Windows](https://git-scm.com/download/win).
 - Optional: the [GitHub CLI](https://cli.github.com) (`gh`), for the GitHub features.
@@ -36,7 +36,7 @@ npm ci
 npm run dev
 ```
 
-To build the installer, run `npm run dist` in `app/`. It writes `app/dist/Loomwork-Setup-<version>.exe`.
+To build the installer, run `npm run dist` in `app/`. It writes `app/dist/Loomwork-Setup-<version>.exe`. On an Apple Silicon Mac, `npm run dist:mac` writes `app/dist/Loomwork-<version>-mac-arm64.dmg`.
 
 `npm run dev` and the installed app share the same data folder, `%APPDATA%\Loomwork`.
 
