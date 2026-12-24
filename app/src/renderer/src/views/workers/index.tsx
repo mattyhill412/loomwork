@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { useCallback, type ReactElement } from "react";
 import { formatClockTime, type IntegrateOptions, type WorkerState, type WorkerView } from "@shared/wave";
 import { VIEW_ICONS } from "../../shell/icons";
 import { PageHeader } from "../../shell/PageHeader";
@@ -18,7 +18,6 @@ const ORDER: WorkerState[] = ["blocked", "unfinished", "done", "running", "start
 export default function WorkersView(): ReactElement {
   const { workers, loading, error, upsert, outcomes, setOutcome, counts, mergeStatus } = useWorkers();
   const { setView } = useView();
-  const api = window.greenlight;
   // resume-workers: stopped workers that can carry on, and the "stopped when Greenlight closed" banner.
   const { current } = useProjects();
   const resume = useResume(current?.id ?? null, workers, upsert);
@@ -29,17 +28,28 @@ export default function WorkersView(): ReactElement {
   const waveN = visible.reduce<number | null>((max, w) => (w.waveN !== null && (max === null || w.waveN > max) ? w.waveN : max), null);
   const queued = visible.filter((w) => w.state === "queued").length;
 
-  const onAnswer = async (w: WorkerView, answer: string): Promise<void> => {
-    upsert(await api.workersAnswer(w.id, answer));
-  };
-  const onMerge = async (w: WorkerView, opts?: IntegrateOptions): Promise<void> => {
-    // The main process pushes the merge status as it takes and releases the lock (state/mergeStatus).
-    setOutcome(w.id, await (opts ? api.commanderIntegrate(w.id, opts) : api.commanderIntegrate(w.id)));
-  };
+  // Stable callbacks, so the memoised cards only re-render for their own news.
+  const onAnswer = useCallback(
+    async (w: WorkerView, answer: string): Promise<void> => {
+      upsert(await window.greenlight.workersAnswer(w.id, answer));
+    },
+    [upsert],
+  );
+  const onMerge = useCallback(
+    async (w: WorkerView, opts?: IntegrateOptions): Promise<void> => {
+      // The main process pushes the merge status as it takes and releases the lock (state/mergeStatus).
+      const api = window.greenlight;
+      setOutcome(w.id, await (opts ? api.commanderIntegrate(w.id, opts) : api.commanderIntegrate(w.id)));
+    },
+    [setOutcome],
+  );
   // worker-lifecycle: throw a worker away for good; the push (workers:update) also brings the new state.
-  const onDiscard = async (w: WorkerView): Promise<void> => {
-    upsert(await api.workersDiscard(w.id));
-  };
+  const onDiscard = useCallback(
+    async (w: WorkerView): Promise<void> => {
+      upsert(await window.greenlight.workersDiscard(w.id));
+    },
+    [upsert],
+  );
   const mergeBlocked = mergeBlockedBy(mergeStatus);
   // worker-lifecycle: the merging worker by name, from the merge status (so it's right after a reload or a merge started elsewhere).
   const mergingName = mergeStatus.running ? (mergeStatus.label ?? workers.find((w) => w.id === mergeStatus.workerId)?.slug) : undefined;

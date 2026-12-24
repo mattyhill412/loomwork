@@ -1,6 +1,6 @@
-import { useId, useState, type ReactElement } from "react";
+import { memo, useId, useState, type ReactElement } from "react";
 import { COMMANDER_AGENT_PREFIX, type IntegrateOptions, type IntegrateOutcome, type WorkerView } from "@shared/wave";
-import { useAgentActivity } from "../../state/agentActivity";
+import { useAgentActivity, type AgentActivity } from "../../state/agentActivity";
 import { MergeProgress, useMergeProgress } from "./MergeProgress";
 import { MergeOutcome } from "./MergeOutcome";
 import { CheckButton, useWorkerCheck, WorkerCheckPanel } from "./WorkerCheck";
@@ -26,7 +26,8 @@ export interface WorkerCardProps {
   onResume?: (worker: WorkerView, note?: string) => Promise<void>;
 }
 
-export function WorkerCard({ worker: w, outcome, onAnswer, onMerge, mergeBlocked, merge: mergeStatus, onDiscard, onResume }: WorkerCardProps): ReactElement {
+/** Memoised: news about one worker re-renders its card, not the whole list. */
+export const WorkerCard = memo(function WorkerCard({ worker: w, outcome, onAnswer, onMerge, mergeBlocked, merge: mergeStatus, onDiscard, onResume }: WorkerCardProps): ReactElement {
   const id = useId();
   const state = workerStateChip(w, mergeStatus);
   // Loomwork: a working worker's chip is the accent colour (the mockup's "Working"); every other tone is unchanged.
@@ -38,10 +39,9 @@ export function WorkerCard({ worker: w, outcome, onAnswer, onMerge, mergeBlocked
   const review = useAgentActivity(COMMANDER_AGENT_PREFIX.review);
   // Its own merge, whether started here or elsewhere (another view, before a reload): show the stage line.
   const selfMerging = busy === "merge" || (mergeStatus?.running === true && mergeStatus.workerId === w.id);
-  const progress = useMergeProgress(w.id, selfMerging);
   const check = useWorkerCheck(w.id);
-  // test-speed: how thoroughly this worker's merge is tested (plan task's level, else the project default).
-  const testing = useTestLevel(w.projectId, w.id);
+  // test-speed: how thoroughly this worker's merge is tested (plan task's level, else the project default). Asked once it can merge.
+  const testing = useTestLevel(w.state === "done" ? w.projectId : null, w.id);
 
   const run = async (kind: "answer" | "merge", fn: () => Promise<void>): Promise<void> => {
     setBusy(kind);
@@ -161,7 +161,7 @@ export function WorkerCard({ worker: w, outcome, onAnswer, onMerge, mergeBlocked
         </div>
       ) : null}
 
-      {selfMerging ? <MergeProgress progress={progress} activity={review} /> : null}
+      {selfMerging ? <OwnMergeProgress workerId={w.id} activity={review} /> : null}
       {error ? (
         <p className="error" role="alert">
           {error}
@@ -185,6 +185,11 @@ export function WorkerCard({ worker: w, outcome, onAnswer, onMerge, mergeBlocked
       ) : null}
     </article>
   );
+});
+
+/** Keeps the merge's clock out of the card, so a tick re-renders these lines only. */
+function OwnMergeProgress({ workerId, activity }: { workerId: number; activity: AgentActivity }): ReactElement {
+  return <MergeProgress progress={useMergeProgress(workerId, true)} activity={activity} />;
 }
 
 /** worker-lifecycle: finished, failed or blocked work that hasn't merged can be thrown away (worktree and branch go). */

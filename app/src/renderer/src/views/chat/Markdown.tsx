@@ -2,7 +2,7 @@
 // as text and never parsed. Links open in the user's browser (target=_blank goes to the main process's window-open
 // handler, which calls shell.openExternal for https links).
 import { lexer, type Token, type Tokens } from "marked";
-import { useState, type ReactElement, type ReactNode } from "react";
+import { memo, useState, type ReactElement, type ReactNode } from "react";
 
 /** Only https links become clickable (the main process opens nothing else). */
 export function safeHref(href: string | undefined): string | null {
@@ -191,8 +191,8 @@ function blocks(tokens: Token[], key = ""): ReactNode[] {
   });
 }
 
-/** Renders a chat message's Markdown as React elements. */
-export function Markdown({ text }: { text: string }): ReactElement {
+/** Renders a chat message's Markdown as React elements. Memoised: typing in the chat box re-renders the thread, not every message. */
+export const Markdown = memo(function Markdown({ text }: { text: string }): ReactElement {
   let tokens: Token[];
   try {
     tokens = lexer(text, { gfm: true, breaks: true });
@@ -200,4 +200,4 @@ export function Markdown({ text }: { text: string }): ReactElement {
     return <div className="md">{text}</div>;
   }
   return <div className="md">{blocks(tokens)}</div>;
-}
+});

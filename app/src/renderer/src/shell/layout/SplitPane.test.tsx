@@ -263,7 +263,7 @@ describe("useStoredFlag", () => {
 });
 
 describe("Expandable", () => {
-  it("offers a maximise toggle only when the content is cut off", () => {
+  it("offers a maximise toggle only when the content is cut off", async () => {
     const { unmount } = render(
       <Expandable className="log" label="Log" noun="log">
         short
@@ -278,7 +278,7 @@ describe("Expandable", () => {
         long
       </Expandable>,
     );
-    const btn = screen.getByRole("button", { name: "Show the whole log" });
+    const btn = await screen.findByRole("button", { name: "Show the whole log" }); // measured in the next frame
     fireEvent.click(btn);
     expect(screen.getByRole("region", { name: "Log" }).className).toContain("expanded");
     expect(btn.getAttribute("aria-expanded")).toBe("true");
