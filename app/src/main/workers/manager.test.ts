@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { samePath } from "../workercheck/processes";
 import type { Project } from "@shared/ipc";
 import type { PlannedTask, WorkerState, WorkerView } from "@shared/wave";
 import { AgentRegistry } from "../agents/registry";
@@ -188,7 +189,7 @@ describe("launch", () => {
     const done = await waitFor(m, w.id, ["done", "failed", "blocked"]);
     expect(done.state).toBe("done");
     const [run] = runs();
-    expect(run!.cwd.toLowerCase()).toBe(wt.toLowerCase());
+    expect(samePath(run!.cwd, wt)).toBe(true);
     expect(run!.briefExists).toBe(true);
     expect(run!.argv).toEqual(
       expect.arrayContaining(["-p", "--output-format", "stream-json", "--model", "opus", "--permission-mode", "auto", "--strict-mcp-config"]),

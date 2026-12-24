@@ -9,7 +9,7 @@ import { PRODUCT_NAME } from "@shared/wave14"; // project-contract
 import { isEditorOpen, lockfilePath } from "../engines/unity/lock";
 import { parseNUnitXml } from "../engines/unity/parse";
 import { UNITY_LOG_NAME } from "../engines/unity/leftovers"; // project-contract
-import { parseUnityCommandLine, samePath, unityRole, type ProcessLister, type ProcessPlace, type RawProcess } from "./processes";
+import { isCommanderRun, isWorkerRun, parseUnityCommandLine, samePath, unityRole, type ProcessLister, type ProcessPlace, type RawProcess } from "./processes";
 import { countCompileErrors, decide, isOurs, logSaysQuit, type CheckFacts, type LockFact, type ProcessFact, type UnityLogFact } from "./verdict";
 
 /** What the check needs from git, so tests can run against temp repos or fakes. */
@@ -32,7 +32,11 @@ export interface WorkerCheckDeps {
   killTree: (pid: number) => void | Promise<void>;
   /** Opens a file or folder with the system (shell.openPath in the app). Resolves "" on success, else an error text. */
   openPath: (path: string) => Promise<string>;
+  /** Default: isEditorOpen, except on a Mac, where it can't tell and lock files aren't reported. */
   isLockHeld?: (projectPath: string) => boolean;
+  /** mac-core: whether this app session started `pid` as an agent run. */
+  startedHere?: (pid: number) => boolean;
+  platform?: NodeJS.Platform;
   now?: () => number;
   /** merge-status: the commander's per-project merge lock (absent = unknown, treated as not running). */
   mergeStatus?: (projectId: string) => { running: boolean; workerId?: number; label?: string };
@@ -172,6 +176,7 @@ export async function unityLogs(projectPath: string, place: ProcessPlace): Promi
 export function createWorkerCheck(deps: WorkerCheckDeps): WorkerCheckService {
   const now = deps.now ?? Date.now;
   const lockHeld = deps.isLockHeld ?? isEditorOpen;
+  const canReadLocks = deps.isLockHeld !== undefined || (deps.platform ?? process.platform) !== "darwin";
 
   const worker = (id: number): WorkerView => {
     if (typeof id !== "number" || !Number.isInteger(id)) throw new WorkerCheckRefusedError("Check on worker needs a worker id.");
@@ -240,6 +245,14 @@ export function createWorkerCheck(deps: WorkerCheckDeps): WorkerCheckService {
 
     const processes: ProcessFact[] = [];
     for (const p of raw) {
+      // mac-core: the worker's own Claude, by the folder it works in. A claude the user opened there themselves is left out.
+      if (p.cwd !== undefined) {
+        const cmd = p.commandLine ?? "";
+        if (samePath(p.cwd, w.worktree) && !isCommanderRun(cmd) && (deps.startedHere?.(p.pid) || isWorkerRun(cmd))) {
+          processes.push({ name: p.name, pid: p.pid, startedAt: p.startedAt, place: "worktree", projectPath: p.cwd, logFile: null, batchmode: false, kind: "claude", role: "The worker's Claude", agent: true });
+        }
+        continue;
+      }
       if (p.name.toLowerCase() !== "unity.exe" || !p.commandLine) continue;
       const u = parseUnityCommandLine(p.commandLine);
       const where = place(u.projectPath);
@@ -250,7 +263,7 @@ export function createWorkerCheck(deps: WorkerCheckDeps): WorkerCheckService {
 
     const locks: LockFact[] = [];
     const lockAt = (path: string, where: "worktree" | "integrate"): void => {
-      if (path && existsSync(lockfilePath(path))) locks.push({ place: where, path: lockfilePath(path), held: lockHeld(path) });
+      if (canReadLocks && path && existsSync(lockfilePath(path))) locks.push({ place: where, path: lockfilePath(path), held: lockHeld(path) });
     };
     lockAt(w.worktree, "worktree");
     if (withMerge) lockAt(integrate, "integrate");

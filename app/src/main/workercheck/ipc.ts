@@ -5,7 +5,8 @@ import type { WorkerManager } from "../contracts";
 import type { Store } from "../store";
 import { killTree } from "../agents/exec";
 import { git } from "../git";
-import { windowsProcessLister } from "./processes";
+import { processTrees } from "../agents/processTree";
+import { processListerFor } from "./processes";
 import { createWorkerCheck, type WorkerCheckService } from "./service";
 import { scanWorktree } from "../workers/integrity"; // crash-scan
 
@@ -30,7 +31,7 @@ export function registerWorkerCheckIpc(ipc: IpcMainLike, service: WorkerCheckSer
   });
 }
 
-/** The app's wiring: real git, PowerShell process list, killTree and shell.openPath. */
+/** The app's wiring: real git, the process list (PowerShell, or ps on a Mac), killTree and shell.openPath. */
 export function registerAppWorkerCheck(
   ipc: IpcMainLike,
   store: Store,
@@ -43,7 +44,8 @@ export function registerAppWorkerCheck(
     worktreeRoot: opts.worktreeRoot,
     logsDir: join(opts.userData, "agent-logs"),
     git: (p) => git(p),
-    listProcesses: windowsProcessLister,
+    listProcesses: processListerFor(process.platform),
+    startedHere: (pid) => processTrees.owns(pid),
     killTree: (pid) => killTree(pid, () => process.kill(pid)),
     openPath: opts.openPath,
     ...(opts.mergeStatus ? { mergeStatus: opts.mergeStatus } : {}),

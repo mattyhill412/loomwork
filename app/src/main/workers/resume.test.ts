@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { samePath } from "../workercheck/processes";
 import type { Project } from "@shared/ipc";
 import type { PlannedTask, WorkerState, WorkerView } from "@shared/wave";
 import { RESUME_PROMPT, RESUMED_FRESH } from "@shared/wave9";
@@ -162,7 +163,7 @@ describe("resume", () => {
     expect(done.state).toBe("done");
     const run = runs()[before]!;
     expect(run.argv[run.argv.indexOf("--resume") + 1]).toBe(SESSION);
-    expect(run.cwd.toLowerCase()).toBe(a.worktree.toLowerCase());
+    expect(samePath(run.cwd, a.worktree)).toBe(true);
     expect(readFileSync(join(a.worktree, "wip.txt"), "utf8")).toBe("half done\n");
     expect(m.resumes(a.id)).toEqual([{ at: new Date("2026-11-21T10:00:00").toISOString(), afterCrash: true, note: "The shop button is already done." }]);
     expect(m.interrupted(project.id)).toEqual([]);
@@ -190,7 +191,7 @@ describe("resume", () => {
     const [gone, fresh] = runs().slice(before);
     expect(gone!.argv).toContain("--resume");
     expect(fresh!.argv).not.toContain("--resume");
-    expect(fresh!.cwd.toLowerCase()).toBe(a.worktree.toLowerCase());
+    expect(samePath(fresh!.cwd, a.worktree)).toBe(true);
     expect(readFileSync(join(a.worktree, "wip.txt"), "utf8")).toBe("half done\n");
     // Not reset: the old HEAD is still in its history (the fresh fake worker commits on top of it).
     expect((await gitFor(a.worktree).exec(["merge-base", "--is-ancestor", head, "HEAD"])).code).toBe(0);
