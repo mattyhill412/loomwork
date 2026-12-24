@@ -236,7 +236,10 @@ export async function ensureIntegrationWorktreeAt(
     await main.run(["worktree", "add", "--detach", path, "dev"]);
     if (pack) await pack.prepareWorktree(p.path, path);
   }
-  await gitFor(path).run(["checkout", "--detach", "dev"]);
+  // Unity writes a .meta for every file that has none. Left behind here, it blocks git once the project (or the branch
+  // being merged) adds its own. Only this copy is touched, and only .meta files git doesn't know, so Library/ stays.
+  await gitFor(path).run(["clean", "-q", "-f", "--", ":(glob)Assets/**/*.meta"]);
+  await gitFor(path).run(["checkout", "-q", "--detach", "-f", "dev"]);
   return path;
 }
 
