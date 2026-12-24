@@ -5,6 +5,8 @@ import { UPDATE_INSTALL_CONFIRM, type UpdateDownloadState } from "@shared/wave12
 import { Modal } from "../../shell/Modal";
 import { formatElapsed, useTick } from "./useUpdates";
 import { PRODUCT_NAME } from "@shared/wave14";
+import { UPDATE_INSTALL_MAC_NOTE, UPDATE_OPENED_MAC_NOTE } from "@shared/wave16";
+import { useIsMac } from "../../lib/platform";
 
 /** "88 MB". */
 export const formatMb = (bytes: number | null): string => (bytes == null ? "" : `${Math.round(bytes / 1024 / 1024)} MB`);
@@ -25,10 +27,15 @@ export function DownloadingLine({ d }: { d: UpdateDownloadState }): ReactElement
   );
 }
 
-/** Asks before closing Greenlight to run the installer, with a warning when workers are running. */
+/**
+ * Asks before closing Greenlight to run the installer, with a warning when workers are running.
+ * On a Mac it opens the .dmg and stays open with what to do next; the app never replaces or closes itself.
+ */
 export function InstallConfirm({ version, onClose }: { version: string | null; onClose: () => void }): ReactElement {
   const [running, setRunning] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [opened, setOpened] = useState(false);
+  const mac = useIsMac();
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
@@ -46,8 +53,12 @@ export function InstallConfirm({ version, onClose }: { version: string | null; o
     setError(null);
     try {
       await window.greenlight.updatesInstall();
+      if (mac) {
+        setOpened(true);
+        setBusy(false);
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, "") : "Couldn't start the installer.");
+      setError(e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, "") : mac ? "Couldn't open the download." : "Couldn't start the installer.");
       setBusy(false);
     }
   };
@@ -57,7 +68,7 @@ export function InstallConfirm({ version, onClose }: { version: string | null; o
         <h2 id="update-install-title">Install {PRODUCT_NAME} {version}?</h2>
       </div>
       <div className="modal-body" data-testid="update-install-confirm">
-        <p>{UPDATE_INSTALL_CONFIRM}</p>
+        <p role={opened ? "status" : undefined}>{opened ? UPDATE_OPENED_MAC_NOTE : mac ? UPDATE_INSTALL_MAC_NOTE : UPDATE_INSTALL_CONFIRM}</p>
         {warning ? (
           <p className="update-warning" role="alert" data-testid="update-workers-warning">
             {warning}
@@ -71,11 +82,13 @@ export function InstallConfirm({ version, onClose }: { version: string | null; o
       </div>
       <div className="modal-foot">
         <button type="button" className="btn" disabled={busy} onClick={onClose}>
-          Cancel
+          {opened ? "Close" : "Cancel"}
         </button>
-        <button type="button" className="btn primary" disabled={busy || running == null} onClick={() => void install()}>
-          {busy ? "Starting…" : "Close and install"}
-        </button>
+        {!opened ? (
+          <button type="button" className="btn primary" disabled={busy || running == null} onClick={() => void install()}>
+            {mac ? (busy ? "Opening…" : "Open the download") : busy ? "Starting…" : "Close and install"}
+          </button>
+        ) : null}
       </div>
     </Modal>
   );

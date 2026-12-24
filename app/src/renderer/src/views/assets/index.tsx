@@ -6,6 +6,8 @@ import { PageHeader } from "../../shell/PageHeader";
 import "./assets.css";
 import type { AssetExportResult, AssetFile, AssetIndex, AssetInfo } from "@shared/wave6";
 import { plainError } from "../../lib/format";
+import { useIsMac } from "../../lib/platform";
+import { UnityOnMacNote } from "../../shell/UnityOnMacNote";
 import { useProjects } from "../../state/projects";
 import {
   ALL_AREAS,
@@ -79,6 +81,7 @@ export default function AssetsView(): ReactElement {
   const total = useMemo(() => [...counts.values()].reduce((a, b) => a + b, 0), [counts]);
   const asset = assets.find((a) => a.path === selected) ?? null;
 
+  const mac = useIsMac();
   if (!current) return <section className="view" />;
 
   return (
@@ -89,7 +92,9 @@ export default function AssetsView(): ReactElement {
           title="Art and models"
           titleId="view-title-assets"
           actions={
-            current.engine === "unity" ? (
+            current.engine === "unity" && mac ? (
+              <UnityOnMacNote />
+            ) : current.engine === "unity" ? (
               <ExportBanner
                 projectId={current.id}
                 index={index}
@@ -114,7 +119,7 @@ export default function AssetsView(): ReactElement {
           <div className="empty">
             <b style={{ color: "var(--fg)" }}>No Assets folder</b>
             <span>
-              {PRODUCT_NAME} looks for art in <span className="mono">{index.root}\Assets</span>, and this project doesn't have one.
+              {PRODUCT_NAME} looks for art in <span className="mono">{index.root}{mac ? "/" : "\\"}Assets</span>, and this project doesn't have one.
             </span>
           </div>
         </div>
@@ -122,7 +127,7 @@ export default function AssetsView(): ReactElement {
         <div className="assets-pad">
           <div className="empty">
             <b style={{ color: "var(--fg)" }}>No art found yet</b>
-            <span>Add models, images, materials or sounds under Assets, or export the models your game builds in code.</span>
+            <span>Add models, images, materials or sounds under Assets{mac ? "" : ", or export the models your game builds in code"}.</span>
           </div>
         </div>
       ) : index ? (

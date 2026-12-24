@@ -27,6 +27,8 @@ import {
   type McpJsonInfo,
 } from "./parse";
 import { PRODUCT_NAME } from "@shared/wave14";
+import { desktopOs, terminalName, UNITY_ON_MAC_NOTE } from "@shared/wave16";
+import { installClaudeCommand } from "../onboarding/fixes";
 
 export interface SetupProject {
   id: string;
@@ -67,6 +69,8 @@ export interface ProjectSetupDeps {
   now?: () => Date;
   mcpTimeoutMs?: number;
   agentTimeoutMs?: number;
+  /** process.platform by default. Picks the wording of the fix steps. */
+  platform?: string;
 }
 
 export const SETTINGS_PREFIX = "projectSetup.";
@@ -155,6 +159,9 @@ export function createProjectSetup(deps: ProjectSetupDeps): ProjectSetupApi {
   const runClaude = deps.runClaude ?? spawnClaude;
   const freeBytes = deps.freeBytes ?? defaultFreeBytes;
   const fetchFn = deps.fetch ?? fetch;
+  const platform = deps.platform ?? process.platform;
+  const mac = desktopOs(platform) === "mac";
+  const terminal = terminalName(platform);
 
   const project = (id: string): SetupProject => {
     const p = deps.getProject(id);
@@ -176,10 +183,12 @@ export function createProjectSetup(deps: ProjectSetupDeps): ProjectSetupApi {
       inside = await g.exec(["rev-parse", "--show-toplevel"]);
     } catch {
       checks.push(
-        bad(CHECK.gitInstalled, "Git is installed", "fail", `${PRODUCT_NAME} couldn't run git.`, [
-          { text: `Install Git for Windows, then restart ${PRODUCT_NAME}:`, url: "https://git-scm.com/download/win" },
-          { text: "Or with winget:", command: "winget install --id Git.Git -e" },
-        ]),
+        bad(CHECK.gitInstalled, "Git is installed", "fail", `${PRODUCT_NAME} couldn't run git.`, mac
+          ? [{ text: `Install Apple's command line tools (they include git) in Terminal, then restart ${PRODUCT_NAME}:`, command: "xcode-select --install" }]
+          : [
+              { text: `Install Git for Windows, then restart ${PRODUCT_NAME}:`, url: "https://git-scm.com/download/win" },
+              { text: "Or with winget:", command: "winget install --id Git.Git -e" },
+            ]),
       );
       return { checks, repo: false, clean: false, hasDev: false };
     }
@@ -187,7 +196,7 @@ export function createProjectSetup(deps: ProjectSetupDeps): ProjectSetupApi {
     if (inside.code !== 0) {
       checks.push(
         bad(CHECK.gitRepo, "The project is a git repo", "fail", "This folder isn't a git repo yet.", [
-          { text: "Open PowerShell in the project folder and run:", command: `cd "${p.path}"\ngit init -b dev\ngit add -A\ngit commit -m "First commit"` },
+          { text: `Open ${terminal} in the project folder and run:`, command: `cd "${p.path}"\ngit init -b dev\ngit add -A\ngit commit -m "First commit"` },
         ]),
       );
       return { checks, repo: false, clean: false, hasDev: false };
@@ -225,7 +234,8 @@ export function createProjectSetup(deps: ProjectSetupDeps): ProjectSetupApi {
       checks.push(
         bad(CHECK.gitRemote, "It's connected to GitHub", "warn", "No remote called origin.", [
           { text: "Create a private GitHub repo for it with the GitHub CLI:", command: `cd "${p.path}"\ngh repo create --private --source . --remote origin` },
-          { text: "Don't have the GitHub CLI? Get it here:", url: "https://cli.github.com" },
+          ...(mac ? [{ text: "Don't have the GitHub CLI? With Homebrew:", command: "brew install gh" }] : []),
+          { text: mac ? "Or download it here:" : "Don't have the GitHub CLI? Get it here:", url: "https://cli.github.com" },
         ]),
       );
     }
@@ -256,8 +266,9 @@ export function createProjectSetup(deps: ProjectSetupDeps): ProjectSetupApi {
       checks.push(bad(CHECK.unityVersion, "The Unity version is known", "fail", "Couldn't read ProjectSettings/ProjectVersion.txt.", [{ text: "Open the project in Unity once so it writes ProjectSettings/ProjectVersion.txt." }]));
     } else {
       checks.push(ok(CHECK.unityVersion, "The Unity version is known", pv.version));
-      const editor = await deps.findEditor(p);
-      if (editor) checks.push(ok(CHECK.unityEditor, `Unity ${pv.version} is installed`, editor.path));
+      const editor = mac ? null : await deps.findEditor(p);
+      if (mac) checks.push({ id: CHECK.unityEditor, label: `Unity ${pv.version}`, status: "skipped", detail: UNITY_ON_MAC_NOTE });
+      else if (editor) checks.push(ok(CHECK.unityEditor, `Unity ${pv.version} is installed`, editor.path));
       else {
         const link = unityHubLink(pv);
         checks.push(
@@ -327,7 +338,7 @@ export function createProjectSetup(deps: ProjectSetupDeps): ProjectSetupApi {
     const info = await deps.findClaude().catch(() => null);
     if (info?.found) return ok(CHECK.agentInstalled, "Claude Code is installed", `${info.version ?? "Unknown version"} at ${info.path}`);
     return bad(CHECK.agentInstalled, "Claude Code is installed", "fail", `${PRODUCT_NAME} couldn't find claude.`, [
-      { text: "Install Claude Code in PowerShell:", command: "irm https://claude.ai/install.ps1 | iex" },
+      { text: `Install Claude Code in ${terminal}:`, command: installClaudeCommand(platform) },
       { text: "Then sign in with your own account: run claude and type /login.", command: "claude" },
     ]);
   }
@@ -347,14 +358,14 @@ export function createProjectSetup(deps: ProjectSetupDeps): ProjectSetupApi {
   async function agentReply(projectId: string): Promise<SetupCheck> {
     const label = "Your Claude replies";
     const signIn: FixStep[] = [
-      { text: "Open PowerShell, run claude, and type /login to sign in with your own account:", command: "claude" },
+      { text: `Open ${terminal}, run claude, and type /login to sign in with your own account:`, command: "claude" },
       { text: "Then click Try again." },
     ];
     let cmd: ClaudeCommand;
     try {
       cmd = await deps.claude();
     } catch (e) {
-      return bad(CHECK.agentReply, label, "fail", (e as Error).message, [{ text: "Install Claude Code in PowerShell:", command: "irm https://claude.ai/install.ps1 | iex" }, ...signIn]);
+      return bad(CHECK.agentReply, label, "fail", (e as Error).message, [{ text: `Install Claude Code in ${terminal}:`, command: installClaudeCommand(platform) }, ...signIn]);
     }
     const dir = await mkdtemp(join(tmpdir(), "greenlight-setup-"));
     try {

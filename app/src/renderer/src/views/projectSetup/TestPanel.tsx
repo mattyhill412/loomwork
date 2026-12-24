@@ -6,6 +6,8 @@ import { OPEN_CHAT_EVENT } from "@shared/chat";
 import { helpContext } from "@shared/projectSetup";
 import type { ProjectSetupAnswers, SetupCheck } from "@shared/setup";
 import { plainError } from "../../lib/format";
+import { useIsMac } from "../../lib/platform";
+import { UnityOnMacNote } from "../../shell/UnityOnMacNote";
 import { CheckList } from "./CheckList";
 
 export interface TestPanelProps {
@@ -61,7 +63,8 @@ export function TestPanel({ project, answers, autoRun = true, onAskedForHelp, on
 
   const all = [...(checks ?? []), ...(compile ? [compile] : [])];
   const failed = all.filter((c) => c.status === "fail" || c.status === "warn");
-  const canCompile = answers.engine === "unity" && typeof window.greenlight.projectCompileCheck === "function";
+  const mac = useIsMac();
+  const canCompile = !mac && answers.engine === "unity" && typeof window.greenlight.projectCompileCheck === "function";
 
   const ask = async (): Promise<void> => {
     setAsking(true);
@@ -116,6 +119,7 @@ export function TestPanel({ project, answers, autoRun = true, onAskedForHelp, on
           </button>
         )}
       </div>
+      {mac && answers.engine === "unity" ? <UnityOnMacNote /> : null}
       {askError && (
         <p className="error" role="alert">
           Couldn't open Research. {askError}

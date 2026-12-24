@@ -2,12 +2,14 @@ import { useCallback, useEffect, useState, type ReactElement } from "react";
 import type { WorktreeRootInfo } from "@shared/ipc";
 import { plainError } from "../../lib/format";
 import { PRODUCT_NAME } from "@shared/wave14";
+import { useIsMac } from "../../lib/platform";
 
 /** The "worktreeRoot" setting: where new workers get their own copy of the project. */
 export const WORKTREE_ROOT_SETTING = "worktreeRoot";
 
 /** Shows and changes the folder new workers' worktrees go in. */
 export function WorkerFolderCard(): ReactElement {
+  const mac = useIsMac();
   const [info, setInfo] = useState<WorktreeRootInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -75,7 +77,7 @@ export function WorkerFolderCard(): ReactElement {
         </p>
       ) : null}
       <p className="muted small">
-        Short paths work best for Unity (long paths can break builds). Changes apply to new workers after you restart {PRODUCT_NAME}.
+        {mac ? null : "Short paths work best for Unity (long paths can break builds). "}Changes apply to new workers after you restart {PRODUCT_NAME}.
       </p>
     </div>
   );

@@ -6,6 +6,8 @@ import { COMMANDER_AGENT_PREFIX, type IntegrateOutcome, type WorkerView } from "
 import type { AssetFile, AssetInfo } from "@shared/wave6";
 import type { AssetChangePreview, QuickChangeTarget } from "@shared/wave7";
 import { MERGE_UNDERWAY, plainError } from "../../lib/format";
+import { useIsMac } from "../../lib/platform";
+import { UnityOnMacNote } from "../../shell/UnityOnMacNote";
 import { useView } from "../../shell/useView";
 import { useAgentActivity } from "../../state/agentActivity";
 import { mergeBlockedBy, useMergeStatus } from "../../state/mergeStatus";
@@ -349,6 +351,7 @@ export interface ChangeCardProps {
 }
 
 export function ChangeCard({ projectId, asset, worker: w, title, onDismiss, onMerged, onExportAgain }: ChangeCardProps): ReactElement {
+  const mac = useIsMac();
   const id = useId();
   const { setView } = useView();
   const [answer, setAnswer] = useState("");
@@ -469,7 +472,7 @@ export function ChangeCard({ projectId, asset, worker: w, title, onDismiss, onMe
       {merged ? (
         <div className="change-merged">
           <span>Merged into dev.</span>
-          {asset.source === "export" ? (
+          {asset.source === "export" && !mac ? (
             <>
               <span className="muted small">Export the models again to see the new version everywhere.</span>
               <button type="button" className="btn small" onClick={onExportAgain}>
@@ -622,6 +625,7 @@ export function ChangePreview({ projectId, asset, workerId }: { projectId: strin
   const [sides, setSides] = useState<{ before: Side | null; after: Side | null }>({ before: null, after: null });
   const [error, setError] = useState<string | null>(null);
   const sync = useOrbitSync();
+  const mac = useIsMac();
 
   useEffect(
     () => () => {
@@ -646,6 +650,9 @@ export function ChangePreview({ projectId, asset, workerId }: { projectId: strin
       setState("idle");
     }
   };
+
+  // A model preview exports the new version with Unity.
+  if (mac && kind === "model") return <UnityOnMacNote />;
 
   if (state !== "shown") {
     return (

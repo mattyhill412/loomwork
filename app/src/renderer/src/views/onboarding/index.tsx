@@ -5,6 +5,8 @@ import type { AgentTestResult, CheckStatus, FixStep, SetupCheck } from "@shared/
 import { BrandMark } from "../../shell/icons";
 import { plainError } from "../../lib/format";
 import { PRODUCT_NAME } from "@shared/wave14";
+import { deviceName } from "@shared/wave16";
+import { usePlatform } from "../../lib/platform";
 
 /** Settings' "Run setup again" fires this on window; the gate in Shell listens and shows the setup screen. */
 export const RUN_SETUP_EVENT = "greenlight:run-setup";
@@ -109,6 +111,7 @@ type Loaded<T> = { state: "idle" } | { state: "loading" } | { state: "ok"; value
 
 /** The full-window first-run screen: welcome, what's installed, test the connection, done. */
 export default function Onboarding({ onDone }: { onDone: () => void }): ReactElement {
+  const device = deviceName(usePlatform());
   const [step, setStep] = useState<Step>("welcome");
   const [checks, setChecks] = useState<Loaded<SetupCheck[]>>({ state: "idle" });
   const [test, setTest] = useState<Loaded<AgentTestResult>>({ state: "idle" });
@@ -176,18 +179,18 @@ export default function Onboarding({ onDone }: { onDone: () => void }): ReactEle
     body = (
       <>
         <div className="card-head">
-          <h3>What's on this PC</h3>
+          <h3>What's on this {device}</h3>
           <button type="button" className="btn small" onClick={runChecks} disabled={checks.state === "loading"}>
             Check again
           </button>
         </div>
         {checks.state === "loading" || checks.state === "idle" ? (
           <p className="muted" role="status">
-            Checking this PC
+            Checking this {device}
           </p>
         ) : checks.state === "error" ? (
           <p className="error" role="alert">
-            Couldn't check this PC. {checks.error}
+            Couldn't check this {device}. {checks.error}
           </p>
         ) : (
           <ul className="check-list">

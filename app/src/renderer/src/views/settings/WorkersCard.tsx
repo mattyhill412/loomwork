@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactElement } from "react";
 import "./settings.css";
 import { WORKER_LIMITS_DEFAULT, WORKER_LIMITS_RANGE, workerUseSentence, type WorkerLimits, type WorkerUse } from "@shared/wave9";
 import { plainError } from "../../lib/format";
+import { useIsMac } from "../../lib/platform";
 import { formatGb, WORKER_FREE_GB_DEFAULT, type WorkerMemory } from "@shared/wave13"; // mem-gate
 
 // mem-gate: free memory a worker needs before it starts (0 = off).
@@ -19,6 +20,7 @@ const FIELDS: { key: keyof WorkerLimits; label: string; choices: number[] }[] = 
 ];
 
 export function WorkersCard(): ReactElement {
+  const mac = useIsMac();
   const [limits, setLimits] = useState<WorkerLimits>(WORKER_LIMITS_DEFAULT);
   const [use, setUse] = useState<WorkerUse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -74,9 +76,9 @@ export function WorkersCard(): ReactElement {
   return (
     <div className="setting" data-testid="worker-limits">
       <h3>Workers</h3>
-      <p>Lower this if your PC runs out of memory or crashes while workers run.</p>
+      <p>Lower this if your {mac ? "Mac" : "PC"} runs out of memory or crashes while workers run.</p>
       <div className="worker-limits">
-        {FIELDS.map(({ key, label, choices }) => (
+        {FIELDS.filter((f) => !mac || f.key === "maxWorkers").map(({ key, label, choices }) => (
           <label key={key}>
             <span>{label}</span>
             <select aria-label={label} value={limits[key]} onChange={(e) => void change(key, Number(e.target.value))}>

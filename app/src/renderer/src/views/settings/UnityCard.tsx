@@ -4,6 +4,8 @@ import { useEffect, useState, type ReactElement } from "react";
 import "./settings.css";
 import { UNITY_TIMEOUT_DEFAULTS, unityTimeoutError, type UnitySettings, type UnityTimeoutKind } from "@shared/wave10";
 import { plainError } from "../../lib/format";
+import { useIsMac } from "../../lib/platform";
+import { UnityOnMacNote } from "../../shell/UnityOnMacNote";
 import { UNITY_JOB_WORKER_CHOICES, jobWorkersOf, type UnityLightSettings } from "@shared/wave13"; // unity-light
 import { PRODUCT_NAME } from "@shared/wave14";
 
@@ -27,6 +29,17 @@ const minutesOf = (t: Texts): UnitySettings["timeoutMinutes"] => ({
 });
 
 export function UnityCard(): ReactElement {
+  if (useIsMac())
+    return (
+      <div className="setting" data-testid="unity-settings">
+        <h3>Unity</h3>
+        <UnityOnMacNote />
+      </div>
+    );
+  return <UnitySettingsCard />;
+}
+
+function UnitySettingsCard(): ReactElement {
   const [saved, setSaved] = useState<UnitySettings>({ timeoutMinutes: { compile: null, tests: null, build: null }, parallelTests: true });
   const [texts, setTexts] = useState<Texts>(EMPTY);
   const [note, setNote] = useState<string | null>(null);

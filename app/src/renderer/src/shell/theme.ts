@@ -1,9 +1,12 @@
+import { desktopOs } from "@shared/wave16";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
 /** "system" follows the OS (prefers-color-scheme); "light" and "dark" force a theme. */
 export type ThemeChoice = "system" | "light" | "dark";
 export const THEME_CHOICES: readonly ThemeChoice[] = ["system", "light", "dark"];
 export const THEME_LABELS: Record<ThemeChoice, string> = { system: "Match Windows", light: "Light", dark: "Dark" };
+/** The labels for this platform: "Match Windows", or "Match macOS" on a Mac. */
+export const themeLabels = (platform: string): Record<ThemeChoice, string> => (desktopOs(platform) === "mac" ? { ...THEME_LABELS, system: "Match macOS" } : THEME_LABELS);
 const STORAGE_KEY = "greenlight.theme";
 
 function isThemeChoice(v: unknown): v is ThemeChoice {
