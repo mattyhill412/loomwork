@@ -16,6 +16,8 @@ import { MergeProgress, useMergeProgress } from "../workers/MergeProgress";
 import { blobUrl } from "./thumbs";
 import type { OrbitSync } from "./ModelViewer";
 import { PRODUCT_NAME } from "@shared/wave14";
+import type { ModelInfo } from "./editModel"; // asset-editor
+import { LandedCheck, SaveSteps, type AskedFor } from "./editSteps";
 
 const ModelViewer = lazy(() => import("./ModelViewer"));
 
@@ -81,6 +83,8 @@ export interface ChangeTargetRecord {
   title: string;
   /** Set by "Throw it away" (after workersDiscard removed its copy) or "Done" after a merge: hidden here. */
   dismissed?: boolean;
+  /** asset-editor: the exact edits it was started with, to compare with the new version. */
+  asked?: AskedFor;
 }
 
 export const changesKey = (projectId: string): string => `assets.changes.${projectId}`;
@@ -346,12 +350,14 @@ export interface ChangeCardProps {
   asset: AssetInfo | null;
   worker: WorkerView;
   title: string;
+  /** asset-editor: set for changes saved from the model editor. */
+  asked?: AskedFor;
   onDismiss: () => void;
   onMerged: () => void;
   onExportAgain: () => void;
 }
 
-export function ChangeCard({ projectId, asset, worker: w, title, onDismiss, onMerged, onExportAgain }: ChangeCardProps): ReactElement {
+export function ChangeCard({ projectId, asset, worker: w, title, asked, onDismiss, onMerged, onExportAgain }: ChangeCardProps): ReactElement {
   const mac = useIsMac();
   const id = useId();
   const { setView } = useView();
@@ -360,6 +366,7 @@ export function ChangeCard({ projectId, asset, worker: w, title, onDismiss, onMe
   const [error, setError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<IntegrateOutcome | null>(null);
   const [confirmThrow, setConfirmThrow] = useState(false);
+  const [compared, setCompared] = useState(false);
   const review = useAgentActivity(COMMANDER_AGENT_PREFIX.review);
   const testing = useTestLevel(projectId, w.id); // test-speed: testing level for "Merge it"
   // merge-status: one merge per project. Another one running blocks "Merge it"; this one's own shows its progress.
@@ -425,6 +432,7 @@ export function ChangeCard({ projectId, asset, worker: w, title, onDismiss, onMe
         </span>
       </div>
 
+      {asked ? <SaveSteps state={merged ? "merged" : w.state} compared={compared} source={asked.exportSource} /> : null}
       {w.state === "queued" || w.state === "starting" || w.state === "running" ? (
         <p className="muted small" role="status">
           {w.state === "queued" ? "It starts as soon as a worker is free." : (w.lastText ?? "Your Claude is working on it…")}
@@ -462,7 +470,7 @@ export function ChangeCard({ projectId, asset, worker: w, title, onDismiss, onMe
         </p>
       ) : null}
 
-      {asset && (w.state === "done" || merged) ? <ChangePreview projectId={projectId} asset={asset} workerId={w.id} /> : null}
+      {asset && (w.state === "done" || merged) ? <ChangePreview projectId={projectId} asset={asset} workerId={w.id} asked={asked} onCompared={() => setCompared(true)} /> : null}
       {summary && (w.state === "done" || merged) ? (
         <div className="change-summary" aria-label="What your Claude did">
           <span className="label">What your Claude did</span>
@@ -628,7 +636,17 @@ function useOrbitSync(): OrbitSync {
   }, []);
 }
 
-export function ChangePreview({ projectId, asset, workerId }: { projectId: string; asset: AssetInfo; workerId: number }): ReactElement {
+export interface ChangePreviewProps {
+  projectId: string;
+  asset: AssetInfo;
+  workerId: number;
+  asked?: AskedFor;
+  /** Both versions are on screen. */
+  onCompared?: () => void;
+}
+
+export function ChangePreview({ projectId, asset, workerId, asked, onCompared }: ChangePreviewProps): ReactElement {
+  const [after, setAfter] = useState<ModelInfo | null>(null); // asset-editor: the new version's parts
   const kind = changeKind(asset) ?? "model";
   const [state, setState] = useState<"idle" | "loading" | "shown">("idle");
   const [preview, setPreview] = useState<AssetChangePreview | null>(null);
@@ -648,11 +666,13 @@ export function ChangePreview({ projectId, asset, workerId }: { projectId: strin
   const load = async (): Promise<void> => {
     setState("loading");
     setError(null);
+    setAfter(null);
     try {
       const p = await window.greenlight.assetsPreviewChange(projectId, workerId, asset.path);
       setPreview(p);
       const [before, after] = await Promise.all([loadSide(projectId, p.before, kind), loadSide(projectId, p.after, kind)]);
       setSides({ before, after });
+      if (p.ok && before && after) onCompared?.();
       if (!p.ok) setError(p.error ?? `${PRODUCT_NAME} couldn't make the preview.`);
       setState("shown");
     } catch (e) {
@@ -691,7 +711,7 @@ export function ChangePreview({ projectId, asset, workerId }: { projectId: strin
     else if (kind === "model" && side.file.bytes)
       body = (
         <Suspense fallback={<div className="viewer-message muted small">Starting the 3D viewer</div>}>
-          <ModelViewer bytes={side.file.bytes} ext="glb" name={`${asset.name} (${label.toLowerCase()})`} sync={sync} compact />
+          <ModelViewer bytes={side.file.bytes} ext="glb" name={`${asset.name} (${label.toLowerCase()})`} sync={sync} compact onModel={asked && label === "After" ? setAfter : undefined} />
         </Suspense>
       );
     else if (kind === "image" && side.url)
@@ -723,6 +743,7 @@ export function ChangePreview({ projectId, asset, workerId }: { projectId: strin
         {stage(sides.after, "After")}
       </div>
       {kind === "model" && sides.before && sides.after ? <span className="muted small">Both views turn together.</span> : null}
+      {asked && after ? <LandedCheck asked={asked} after={after} /> : null}
       {kind === "material" && beforeProps && afterProps ? (
         diff.length ? (
           <dl className="change-diff" aria-label="What changed">

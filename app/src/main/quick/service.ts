@@ -16,6 +16,7 @@ import type { WorkerManagerExt } from "../workers/manager";
 import { readText, resolveCodePath } from "../code/file";
 import { manualEditBrief, quickChangeBrief } from "./brief";
 import { cleanFindings, showModelsBrief } from "./modelsBrief";
+import { cleanModelEdit, modelEditBrief } from "./editBrief"; // asset-editor
 import { manualEditErrors } from "./errors";
 import { changedVsBase, EditRefusedError, pendingPaths, resolveRevertPath, resolveWritePath, revertToDev, writeKeepingLineEndings } from "./files";
 import { quickWhy } from "./labels";
@@ -23,6 +24,7 @@ import { uniqueSlug } from "./slug";
 import { BUMP_ORDER, type Bump } from "@shared/version";
 import { quickBumpsKey } from "@shared/wave9";
 import { SHOW_MODELS_TITLE, type AssetCoverageApi } from "@shared/wave17"; // asset-coverage
+import type { AssetEditorApi } from "@shared/wave17"; // asset-editor
 
 export const BASE = "dev";
 export const NOTHING_CHANGED = "There's nothing to test yet: no files changed.";
@@ -65,7 +67,7 @@ export interface QuickChangeDeps {
   emit?: (e: ManualEdit) => void;
 }
 
-export type QuickChangeService = Omit<QuickChangeApi, "onManualEditUpdate"> & Pick<AssetCoverageApi, "assetsShowModels">;
+export type QuickChangeService = Omit<QuickChangeApi, "onManualEditUpdate"> & Pick<AssetCoverageApi, "assetsShowModels"> & AssetEditorApi;
 
 export const SHOW_MODELS_RUNNING = "Your Claude is already adding the models built in code. Merge that change or throw it away first.";
 
@@ -333,6 +335,27 @@ export function createQuickChanges(deps: QuickChangeDeps): QuickChangeService {
         bump: "patch",
         why,
         brief: showModelsBrief(cleanFindings(req.coverage)),
+      });
+    },
+
+    // asset-editor: exact edits to a model's parts.
+    async assetsEditModel(raw) {
+      if (!raw || typeof raw !== "object") throw new EditRefusedError("That change request is incomplete.");
+      const title = cleanTitle(raw.title);
+      const p = project(raw.projectId);
+      if (p.engine !== "unity") throw new EditRefusedError(`${PRODUCT_NAME} can only edit models from Unity projects.`);
+      const req = cleanModelEdit(raw);
+      const slug = await uniqueSlug("edit", title, (s) => takenSlug(p.id, s));
+      rememberBump(p.id, `task/${slug}`, "patch");
+      return workers.launch(p.id, null, {
+        slug,
+        goal: title,
+        owns: [req.sourceFile ?? req.target.assetPath],
+        uses: [],
+        editorSteps: false,
+        bump: "patch",
+        why: quickWhy("quick change", title),
+        brief: modelEditBrief(title, req),
       });
     },
 

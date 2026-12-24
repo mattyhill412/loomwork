@@ -98,3 +98,91 @@ export interface GlbMaterialExtras {
 
 /** Shown on a Mac where the export button would be, with UNITY_ON_MAC_NOTE. */
 export const MODEL_EXPORT_ON_MAC_NOTE = "Exporting models isn't available on a Mac yet.";
+
+// ---------- asset-editor ----------
+import type { QuickChangeTarget } from "./wave7";
+
+/** Three numbers in Unity's own axes: x right, y up, z forward (left-handed). */
+export type UnityVec3 = [number, number, number];
+/** An sRGB colour, 0 to 1 a channel: the numbers `new Color(r, g, b)` takes and the Inspector shows. */
+export type UnityRgb = [number, number, number];
+
+/** One object of a model, found again by its path and index even after another export. */
+export interface ModelPartRef {
+  /** As in GlbNodeExtras: names from the root down, "" for the root. */
+  path: string;
+  /** As in GlbNodeExtras: sibling indexes from the root down, "" for the root. */
+  index: string;
+  name: string;
+  /** How many parts of the model have this path, and which of them this is (from 1). */
+  twins: number;
+  nth: number;
+}
+
+/** One mesh slot: `slot` counts the part's exported submeshes from 0. */
+export interface ModelSlotRef {
+  part: ModelPartRef;
+  slot: number;
+}
+
+/** A part's own transform, as Unity local values: position in units, rotation in degrees (localEulerAngles), scale. */
+export interface ModelTransformEdit {
+  kind: "position" | "rotation" | "scale";
+  part: ModelPartRef;
+  before: UnityVec3;
+  after: UnityVec3;
+}
+
+interface ModelSurfaceEdit {
+  material: GlbMaterialExtras;
+  /** "part": only within `within`, though other parts use the material too. "model": every part of this model that uses it. */
+  scope: "part" | "model";
+  within?: ModelPartRef;
+  /** Exactly the slots to change. */
+  targets: ModelSlotRef[];
+}
+export interface ModelColourEdit extends ModelSurfaceEdit {
+  kind: "colour";
+  before: UnityRgb;
+  after: UnityRgb;
+}
+/** Shine: Unity smoothness, 0 to 1. */
+export interface ModelSmoothnessEdit extends ModelSurfaceEdit {
+  kind: "smoothness";
+  before: number;
+  after: number;
+}
+export type ModelEdit = ModelTransformEdit | ModelColourEdit | ModelSmoothnessEdit;
+
+export interface ModelEditRequest {
+  projectId: string;
+  /** Short title, e.g. "Frog Boss: Crown size". Becomes the slug "edit-<words>". */
+  title: string;
+  target: Extract<QuickChangeTarget, { kind: "asset" }>;
+  /** The prefab or scene file the model comes from, when the view knows it ("Assets/..."). */
+  sourceFile?: string;
+  edits: ModelEdit[];
+  /** "Bigger changes", in the user's words. */
+  description?: string;
+  /** When the export the edits were made on was written (ISO). */
+  exportedAt?: string;
+}
+
+/** Limits the main process checks; the editor stays inside them. */
+export const MODEL_EDIT_LIMITS = {
+  edits: 500,
+  targets: 5000,
+  description: 4000,
+  /** Largest position, in Unity units, and largest scale. */
+  position: 100_000,
+  scale: 10_000,
+} as const;
+
+export interface AssetEditorApi {
+  /** Starts a quick change whose brief carries the exact Unity values. Merges like any worker. */
+  assetsEditModel(req: ModelEditRequest): Promise<WorkerView>;
+}
+
+export const AssetEditorChannels = {
+  edit: "quick:editModel",
+} as const;

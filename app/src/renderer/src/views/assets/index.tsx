@@ -35,9 +35,15 @@ import { useView } from "../../shell/useView";
 import { useStoredFlag } from "../../shell/layout/useStoredFlag";
 import { PRODUCT_NAME } from "@shared/wave14";
 import { MODEL_EXPORT_ON_MAC_NOTE, SHOW_MODELS_TARGET } from "@shared/wave17";
+import { type Draft, draftSize, type EditView, type ModelInfo, partAt, partLabel } from "./editModel"; // asset-editor
+import { readDraft, writeDraft } from "./drafts";
 
 // three.js is big: the 3D viewer loads the first time a model is opened.
 const ModelViewer = lazy(() => import("./ModelViewer"));
+// asset-editor: the controls load the first time a model is edited.
+const EditPanel = lazy(() => import("./EditPanel"));
+export const EDIT_EXPORT_AGAIN = "This model was exported before parts could be edited. Export again to edit parts.";
+export const EDIT_FILES_NOTE = "Only models built in code, prefabs and scenes can be edited part by part. This one is a model file made in another program, so describe the change instead.";
 const MODEL_EXTS = new Set(["glb", "gltf", "obj", "fbx", "dae"]);
 
 export const EXPORT_PROMPT = "Your game builds some models in code. Export them to see them here.";
@@ -241,6 +247,7 @@ export default function AssetsView(): ReactElement {
             key={asset?.path ?? "none"}
             projectId={current.id}
             asset={asset}
+            sourceFile={asset ? sourceFileOf(asset, assets) : undefined}
             changes={changes}
             // The card for "Show models built in code" is always at the top of the view.
             onOpen={(path) => path !== SHOW_MODELS_TARGET && setSelected(path)}
@@ -461,9 +468,18 @@ function useAssetBytes(projectId: string, asset: AssetInfo | null, wanted: boole
   return { loaded, error };
 }
 
+/** The prefab or scene an exported model comes from, when exactly one file fits. */
+export function sourceFileOf(a: AssetInfo, all: readonly AssetInfo[]): string | undefined {
+  if (a.exportSource !== "prefab" && a.exportSource !== "scene") return undefined;
+  const name = a.exportSource === "scene" ? a.area : a.name; // a scene's models are grouped under its name
+  const fits = all.filter((f) => f.kind === a.exportSource && f.name === name && (a.exportSource === "scene" || f.area === a.area));
+  return fits.length === 1 ? fits[0].path : undefined;
+}
+
 interface ViewerProps {
   projectId: string;
   asset: AssetInfo | null;
+  sourceFile?: string;
   changes: QuickChanges;
   /** Selects an asset by path (from "Changes in progress"). */
   onOpen: (path: string) => void;
@@ -471,7 +487,7 @@ interface ViewerProps {
   onExportAgain: () => void;
 }
 
-function Viewer({ projectId, asset, changes, onOpen, onMerged, onExportAgain }: ViewerProps): ReactElement {
+function Viewer({ projectId, asset, sourceFile, changes, onOpen, onMerged, onExportAgain }: ViewerProps): ReactElement {
   const viewable =
     !!asset &&
     ((asset.kind === "model" && MODEL_EXTS.has(asset.ext)) || (isImage(asset) && BROWSER_IMAGE_EXTS.has(asset.ext)) || asset.kind === "audio");
@@ -479,6 +495,17 @@ function Viewer({ projectId, asset, changes, onOpen, onMerged, onExportAgain }: 
   const { loaded, error } = useAssetBytes(projectId, asset, viewable);
   const [stats, setStats] = useState<{ triangles: number; materials: number } | null>(null);
   const [dims, setDims] = useState<{ w: number; h: number } | null>(null);
+
+  // asset-editor: the panel owns the edits; this only passes them to the 3D view, and clicks in it back.
+  const [info, setInfo] = useState<{ model: ModelInfo; n: number } | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [editView, setEditView] = useState<EditView | null>(null);
+  const [pick, setPick] = useState<{ index: string; n: number } | null>(null);
+  const [barHost, setBarHost] = useState<HTMLElement | null>(null);
+  const workRef = useRef<HTMLDivElement>(null);
+  const onModel = useCallback((model: ModelInfo) => setInfo((i) => ({ model, n: (i?.n ?? 0) + 1 })), []);
+  const onPick = useCallback((index: string) => setPick((p) => ({ index, n: (p?.n ?? 0) + 1 })), []);
+  const picked = editView && editView.selected !== null && info ? partAt(info.model, editView.selected) : undefined;
 
   const bar = <ChangesInProgress changes={changes} onOpen={onOpen} />;
 
@@ -502,7 +529,7 @@ function Viewer({ projectId, asset, changes, onOpen, onMerged, onExportAgain }: 
   else if (asset.kind === "model" && loaded.file.bytes)
     stage = (
       <Suspense fallback={<div className="viewer-message muted">Starting the 3D viewer</div>}>
-        <ModelViewer bytes={loaded.file.bytes} ext={asset.ext} name={asset.name} onStats={setStats} />
+        <ModelViewer bytes={loaded.file.bytes} ext={asset.ext} name={asset.name} onStats={setStats} onModel={asset.source === "export" ? onModel : undefined} edit={editing ? editView : null} onPick={onPick} />
       </Suspense>
     );
   else if (isImage(asset) && loaded.url) stage = <ImageViewer src={loaded.url} name={asset.name} onSize={(w, h) => setDims({ w, h })} />;
@@ -519,13 +546,49 @@ function Viewer({ projectId, asset, changes, onOpen, onMerged, onExportAgain }: 
   return (
     <div className="viewer" data-testid="viewer">
       {bar}
-      <div className="viewer-stage">
-        {stage}
-        <div className="viewer-title">
-          <b>{asset.name}</b>
-          <span className="muted small">{kindLine(asset)}</span>
+      <div className={`viewer-work${editing ? " editing" : ""}`} ref={workRef} tabIndex={editing ? -1 : undefined}>
+        {editing ? <div className="edit-bar" ref={setBarHost} /> : null}
+        <div className="viewer-stage" key="stage">
+          {stage}
+          {editing ? (
+            <span className="edit-tag" data-testid="edit-tag">
+              {editView?.original ? "Original" : picked ? partLabel(picked) : asset.name}
+            </span>
+          ) : (
+            <div className="viewer-title">
+              <b>{asset.name}</b>
+              <span className="muted small">{kindLine(asset)}</span>
+            </div>
+          )}
         </div>
+        {editing && info ? (
+          <Suspense fallback={<div className="edit-side muted">Loading the controls</div>}>
+            <EditPanel
+              key={info.n}
+              projectId={projectId}
+              asset={asset}
+              info={info.model}
+              pick={pick}
+              root={workRef}
+              bar={barHost}
+              sourceFile={sourceFile}
+              onView={setEditView}
+              onClose={() => setEditing(false)}
+              onSaved={(w, title, edits, description) => {
+                changes.record(w.id, {
+                  assetPath: asset.path,
+                  assetName: asset.name,
+                  title,
+                  asked: { edits, ...(description ? { description } : {}), ...(asset.exportSource ? { exportSource: asset.exportSource } : {}) },
+                });
+                changes.upsert(w);
+                setEditing(false);
+              }}
+            />
+          </Suspense>
+        ) : null}
       </div>
+      {editing ? null : (
       <div className="viewer-info">
         <dl>
           <dt>File</dt>
@@ -571,9 +634,47 @@ function Viewer({ projectId, asset, changes, onOpen, onMerged, onExportAgain }: 
           <dt>Changed</dt>
           <dd>{formatWhen(asset.modifiedAt)}</dd>
         </dl>
-        <ChangeArea projectId={projectId} asset={asset} changes={changes} onMerged={onMerged} onExportAgain={onExportAgain} />
+        <ChangeArea
+          projectId={projectId}
+          asset={asset}
+          changes={changes}
+          onMerged={onMerged}
+          onExportAgain={onExportAgain}
+          parts={info ? info.model.parts.length : null}
+          onEdit={() => {
+            setPick(null);
+            setEditing(true);
+          }}
+        />
       </div>
+      )}
     </div>
+  );
+}
+
+/** asset-editor: the "Edit" button, or why there isn't one. */
+function EditStart({ asset, parts, draft, mac, onEdit, onExportAgain }: { asset: AssetInfo; parts: number | null; draft: Draft | null; mac: boolean; onEdit: () => void; onExportAgain: () => void }): ReactElement | null {
+  const n = draftSize(draft);
+  if (parts === null) return null; // still loading, or it can't be shown
+  if (parts === 0) {
+    return mac ? (
+      <p className="muted small">{MODEL_EXPORT_ON_MAC_NOTE}</p>
+    ) : (
+      <div className="worker-actions">
+        <span className="muted small">{EDIT_EXPORT_AGAIN}</span>
+        <button type="button" className="btn small" onClick={onExportAgain}>
+          Export again
+        </button>
+      </div>
+    );
+  }
+  return (
+    <>
+      <button type="button" className="btn primary small" onClick={onEdit}>
+        Edit
+      </button>
+      {n ? <span className="muted small">{n === 1 ? "1 unsaved change is" : `${n} unsaved changes are`} kept for this model.</span> : null}
+    </>
   );
 }
 
@@ -584,17 +685,40 @@ function ChangeArea({
   changes,
   onMerged,
   onExportAgain,
+  parts,
+  onEdit,
 }: {
   projectId: string;
   asset: AssetInfo;
   changes: QuickChanges;
   onMerged: () => void;
   onExportAgain: () => void;
+  /** Parts the loaded model has: 0 for older exports, null until it's loaded. */
+  parts: number | null;
+  onEdit: () => void;
 }): ReactElement | null {
+  const mac = useIsMac();
   const [panel, setPanel] = useState(false);
   const [thrown, setThrown] = useState(false);
-  if (!changeKind(asset)) return null;
   const w = changes.forAsset(asset.path);
+  // asset-editor: edits kept for this model. Once the change made from them is merged, they're done with.
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const editable = asset.kind === "model" && asset.source === "export";
+  const workers = changes.workers;
+  useEffect(() => {
+    if (!editable) return;
+    let live = true;
+    void readDraft(projectId, asset).then((d) => {
+      if (!live) return;
+      const done = d?.savedAs !== undefined && workers.some((x) => x.id === d.savedAs && x.state === "merged");
+      if (done) void writeDraft(projectId, asset, null);
+      setDraft(done ? null : d);
+    });
+    return () => {
+      live = false;
+    };
+  }, [editable, projectId, asset, workers]);
+  if (!changeKind(asset)) return null;
   const busy = !!w && w.state !== "merged" && w.state !== "failed";
   return (
     <div className="change-area">
@@ -604,6 +728,7 @@ function ChangeArea({
           asset={asset}
           worker={w}
           title={changes.targets[w.id]?.title || w.slug}
+          asked={changes.targets[w.id]?.asked}
           onDismiss={() => {
             changes.dismiss(w.id);
             if (w.state !== "merged") setThrown(true);
@@ -614,7 +739,7 @@ function ChangeArea({
       ) : null}
       {thrown && !w ? (
         <p className="muted small" role="status">
-          Thrown away. Nothing changed in your game.
+          Thrown away. Nothing changed in your game.{draftSize(draft) ? " Your edits are still here: press Edit to try again." : ""}
         </p>
       ) : null}
       {panel ? (
@@ -630,10 +755,14 @@ function ChangeArea({
           }}
         />
       ) : !busy ? (
-        <button type="button" className="btn small change-this" onClick={() => setPanel(true)}>
-          Change this…
-        </button>
+        <div className="worker-actions change-start">
+          {asset.kind === "model" && asset.source === "export" ? <EditStart asset={asset} parts={parts} draft={draft} mac={mac} onEdit={onEdit} onExportAgain={onExportAgain} /> : null}
+          <button type="button" className="btn small change-this" onClick={() => setPanel(true)}>
+            Change this…
+          </button>
+        </div>
       ) : null}
+      {asset.kind === "model" && asset.source !== "export" && !panel && !busy ? <p className="muted small">{EDIT_FILES_NOTE}</p> : null}
     </div>
   );
 }

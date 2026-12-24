@@ -32,7 +32,7 @@ function providerMethod(provider: string | undefined): string {
   return last === LEGACY_PROVIDER_METHOD ? LEGACY_PROVIDER_METHOD : PROVIDER_METHOD;
 }
 
-function targetLines(t: QuickChangeTarget): string[] {
+export function targetLines(t: QuickChangeTarget): string[] {
   if (t.kind === "code") {
     return ["The change is about these files:", "", ...t.paths.map((p) => `- ${code(p)}`)];
   }

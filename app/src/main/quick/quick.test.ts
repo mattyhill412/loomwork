@@ -145,6 +145,35 @@ describe("slugs", () => {
   });
 });
 
+describe("exact edits from the model editor", () => {
+  const part = { path: "Head/Crown", index: "1/0", name: "Crown", twins: 1, nth: 1 };
+  const req = () => ({
+    projectId: project.id,
+    title: "Frog Boss: Crown size",
+    target: { kind: "asset" as const, assetPath: "export/Enemies-Frog Boss.glb", assetName: "Frog Boss", area: "Enemies", exportSource: "code" as const, provider: "Game.EnemyModels.LoomworkAssets", providerKey: "Enemies/Frog Boss" },
+    edits: [{ kind: "scale" as const, part, before: [1, 1, 1] as [number, number, number], after: [1.3, 1.3, 1.3] as [number, number, number] }],
+    description: "give him a cape",
+  });
+
+  it("start an ordinary quick-change worker whose brief has the values", async () => {
+    await setup(0);
+    const w = await quick.assetsEditModel(req());
+    expect(w).toMatchObject({ waveN: null, bump: "patch", why: "Quick change: Frog Boss: Crown size" });
+    expect(w.slug).toBe("edit-frog-boss-crown-size");
+    const brief = readFileSync(join(w.worktree, ".task", "BRIEF.md"), "utf8");
+    expect(brief).toContain("after: `(1.3, 1.3, 1.3)`");
+    expect(brief).toContain("> give him a cape");
+    await waitFor(w.id, ["done"]);
+  });
+
+  it("start nothing when the request doesn't check out", async () => {
+    await setup(0);
+    await expect(quick.assetsEditModel({ ...req(), edits: [{ ...req().edits[0], after: [NaN, 1, 1] }] })).rejects.toThrow(/couldn't be read/);
+    await expect(quick.assetsEditModel({ ...req(), edits: [], description: "" })).rejects.toThrow(/Change something first/);
+    expect(workers.list(project.id)).toEqual([]);
+  });
+});
+
 describe("show models built in code", () => {
   const coverage = {
     missing: [{ area: "Enemies", builders: [{ name: "Frog", symbol: "FrogBuilder.Build", path: "Assets/Scripts/FrogBuilder.cs", line: 3, models: 1 }] }],

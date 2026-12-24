@@ -265,3 +265,6 @@ export interface GreenlightApi extends RenamedNoteApi {}
 // asset-coverage (wave 17): code that builds models the Assets view doesn't show, and the quick change that adds them.
 import type { AssetCoverageApi } from "./wave17";
 export interface GreenlightApi extends AssetCoverageApi {}
+// asset-editor (wave 17): exact edits to a model's parts, saved as a quick change.
+import type { AssetEditorApi } from "./wave17";
+export interface GreenlightApi extends AssetEditorApi {}
