@@ -36,7 +36,6 @@ export function registerAgentIpc(deps: AgentIpcDeps): AgentIpc {
     if (!info.found) return { status: "unknown", detail: "claude not found" };
     return signedIn(info.path);
   });
-  ipc.handle(AgentChannels.list, () => registry.list());
   registry.onEvent((msg) => broadcast(AgentChannels.event, msg));
   return { registry, logsDir: deps.logsDir };
 }

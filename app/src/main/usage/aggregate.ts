@@ -293,6 +293,13 @@ export function buildReport(i: AggregateInput, range: UsageRange, projectName: (
   const kinds = new Map<UsageKind, Acc>();
   const models = new Map<string, Acc>();
   const projects = new Node("", "");
+  // Worked out once per session: the path looks the project's name up in the database.
+  const paths = new Map<string, [key: string, label: string][]>();
+  const pathOf = (t: UsageRunTag): [key: string, label: string][] => {
+    let p = paths.get(t.sessionId);
+    if (!p) paths.set(t.sessionId, (p = projectPath(t, projectName)));
+    return p;
+  };
   for (const e of entries) {
     all.add(e);
     const tag = i.tags.get(e.sessionId);
@@ -306,7 +313,7 @@ export function buildReport(i: AggregateInput, range: UsageRange, projectName: (
     getAcc(models, e.model).add(e);
     if (tag) {
       let n = projects;
-      for (const [k, l] of projectPath(tag, projectName)) {
+      for (const [k, l] of pathOf(tag)) {
         n = n.child(k, l);
         n.acc.add(e);
       }

@@ -45,7 +45,9 @@ describe("New project dialog", () => {
     const item = screen.getByRole("menuitem", { name: "+ New project…" }) as HTMLButtonElement;
     expect(item.disabled).toBe(false);
     fireEvent.click(item);
-    expect(await screen.findByRole("dialog", { name: "New project" })).toBeTruthy();
+    const dialog = await screen.findByRole("dialog", { name: "New project" });
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: /Tide Pool/ })));
   });
 
   it("fills the defaults: engine from the registry, newest editor, URP template, last location", async () => {

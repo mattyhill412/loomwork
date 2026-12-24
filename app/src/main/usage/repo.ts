@@ -36,6 +36,32 @@ export function usageRepo(db: DatabaseSync) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (session_id) DO UPDATE SET label = COALESCE(excluded.label, usage_runs.label)`);
 
+  const toTag = (r: Record<string, unknown>): UsageRunTag => {
+    const t: UsageRunTag = { sessionId: String(r["session_id"]), kind: r["kind"] as UsageRunTag["kind"], startedAt: String(r["started_at"]) };
+    if (r["project_id"] != null) t.projectId = String(r["project_id"]);
+    if (r["wave_id"] != null) t.waveId = Number(r["wave_id"]);
+    if (r["worker_id"] != null) t.workerId = Number(r["worker_id"]);
+    if (r["chat_id"] != null) {
+      const c = String(r["chat_id"]);
+      t.chatKey = c;
+      if (/^\d+$/.test(c)) t.chatId = Number(c);
+    }
+    if (r["label"] != null) t.label = String(r["label"]);
+    return t;
+  };
+  const toEntry = (r: Record<string, unknown>): StoredEntry => ({
+    sessionId: String(r["session_id"]),
+    ts: String(r["ts"]),
+    model: String(r["model"]),
+    input: Number(r["input"]),
+    output: Number(r["output"]),
+    cacheWrite5m: Number(r["cache_write_5m"]),
+    cacheWrite1h: Number(r["cache_write_1h"]),
+    cacheRead: Number(r["cache_read"]),
+    costUsd: Number(r["cost_usd"]),
+  });
+  const ENTRY_COLS = "session_id, ts, model, input, output, cache_write_5m, cache_write_1h, cache_read, cost_usd";
+
   return {
     /** Stores a tag. A resumed session keeps its first tag (only the label is refreshed). */
     saveTag(t: UsageRunTag): void {
@@ -44,20 +70,15 @@ export function usageRepo(db: DatabaseSync) {
       upsertTag.run(t.sessionId, t.kind, t.projectId ?? null, t.waveId ?? null, t.workerId ?? null, chat, t.label ?? null, t.startedAt);
     },
     tags(): UsageRunTag[] {
-      const rows = db.prepare("SELECT * FROM usage_runs").all() as Record<string, unknown>[];
-      return rows.map((r) => {
-        const t: UsageRunTag = { sessionId: String(r["session_id"]), kind: r["kind"] as UsageRunTag["kind"], startedAt: String(r["started_at"]) };
-        if (r["project_id"] != null) t.projectId = String(r["project_id"]);
-        if (r["wave_id"] != null) t.waveId = Number(r["wave_id"]);
-        if (r["worker_id"] != null) t.workerId = Number(r["worker_id"]);
-        if (r["chat_id"] != null) {
-          const c = String(r["chat_id"]);
-          t.chatKey = c;
-          if (/^\d+$/.test(c)) t.chatId = Number(c);
-        }
-        if (r["label"] != null) t.label = String(r["label"]);
-        return t;
-      });
+      return (db.prepare("SELECT * FROM usage_runs").all() as Record<string, unknown>[]).map(toTag);
+    },
+    /** One wave's tags and their entries (oldest first), without reading everyone else's. */
+    forWave(projectId: string, waveN: number): { tags: UsageRunTag[]; entries: StoredEntry[] } {
+      const tags = (db.prepare("SELECT * FROM usage_runs WHERE project_id = ? AND wave_id = ?").all(projectId, waveN) as Record<string, unknown>[]).map(toTag);
+      const entries = db
+        .prepare(`SELECT ${ENTRY_COLS} FROM usage_entries WHERE session_id IN (SELECT session_id FROM usage_runs WHERE project_id = ? AND wave_id = ?) ORDER BY ts`)
+        .all(projectId, waveN) as Record<string, unknown>[];
+      return { tags, entries: entries.map(toEntry) };
     },
     hasTag(sessionId: string): boolean {
       return db.prepare("SELECT 1 FROM usage_runs WHERE session_id = ?").get(sessionId) !== undefined;
@@ -73,19 +94,8 @@ export function usageRepo(db: DatabaseSync) {
     },
     /** Entries with `ts >= since` (all when undefined), oldest first. */
     entries(since?: string): StoredEntry[] {
-      const sql = `SELECT session_id, ts, model, input, output, cache_write_5m, cache_write_1h, cache_read, cost_usd FROM usage_entries ${since ? "WHERE ts >= ?" : ""} ORDER BY ts`;
-      const rows = (since ? db.prepare(sql).all(since) : db.prepare(sql).all()) as Record<string, unknown>[];
-      return rows.map((r) => ({
-        sessionId: String(r["session_id"]),
-        ts: String(r["ts"]),
-        model: String(r["model"]),
-        input: Number(r["input"]),
-        output: Number(r["output"]),
-        cacheWrite5m: Number(r["cache_write_5m"]),
-        cacheWrite1h: Number(r["cache_write_1h"]),
-        cacheRead: Number(r["cache_read"]),
-        costUsd: Number(r["cost_usd"]),
-      }));
+      const sql = `SELECT ${ENTRY_COLS} FROM usage_entries ${since ? "WHERE ts >= ?" : ""} ORDER BY ts`;
+      return ((since ? db.prepare(sql).all(since) : db.prepare(sql).all()) as Record<string, unknown>[]).map(toEntry);
     },
     entryCount(): number {
       return Number((db.prepare("SELECT COUNT(*) AS n FROM usage_entries").get() as { n: number }).n);
@@ -105,5 +115,3 @@ export function usageRepo(db: DatabaseSync) {
     },
   };
 }
-
-export type UsageRepo = ReturnType<typeof usageRepo>;

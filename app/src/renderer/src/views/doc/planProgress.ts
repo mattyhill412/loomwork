@@ -14,6 +14,8 @@ interface Tracked extends ActivityState {
 }
 
 export interface PlanProgress extends AgentActivity {
+  /** Whole seconds since start(), frozen at the result or finish(). */
+  elapsed: number;
   /** Follows a run main is already working on, replaying the events it kept. */
   resume(run: PlanningRun): void;
 }

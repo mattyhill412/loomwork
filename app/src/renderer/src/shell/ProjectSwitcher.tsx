@@ -169,7 +169,7 @@ export function ProjectSwitcher({ projects, current, onSwitch, onOpenFolder, ope
             role="menuitem"
             className="menu-action"
             onClick={() => {
-              close(false);
+              close(true); // the dialog hands focus back to the project button
               setCreating(true);
             }}
           >

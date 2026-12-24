@@ -61,6 +61,21 @@ describe("Design doc view", () => {
     expect((await screen.findByTestId("design-merging")).textContent).toBe("Merging crab-enemy into dev now.");
   });
 
+  it("brings the open wave into view in the list, and survives leaving the view (scrollIntoView returns a promise)", async () => {
+    const scroll = vi.fn(async () => {});
+    HTMLElement.prototype.scrollIntoView = scroll as unknown as typeof HTMLElement.prototype.scrollIntoView;
+    try {
+      api.wavesList.mockResolvedValue([wave({ n: 1, status: "shipped" }), wave({ n: 2, designText: "Crabs" })]);
+      render(<Shell />);
+      await screen.findByLabelText("Design doc for wave 2");
+      await waitFor(() => expect((scroll.mock.contexts.at(-1) as HTMLElement).textContent).toContain("Wave 2"));
+      fireEvent.click(screen.getByRole("tab", { name: /^Workers/ }));
+      expect(screen.getByRole("heading", { level: 2, name: "Workers" })).toBeTruthy();
+    } finally {
+      delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
+    }
+  });
+
   it("autosaves the doc after typing pauses (debounced) and shows the saved state", async () => {
     render(<Shell />);
     const box = await editor();

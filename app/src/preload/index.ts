@@ -36,6 +36,7 @@ import { CrashHistoryChannels } from "@shared/wave13"; // crash-history
 import { MemGateChannels } from "@shared/wave13"; // mem-gate
 import { UnityLightChannels } from "@shared/wave13"; // unity-light
 import { RenamedNoteChannels } from "@shared/wave14"; // rebrand
+import { GitStatusChannels } from "@shared/wave17"; // cleanup-perf
 
 // The renderer's only door to the main process. Append new methods; don't reorder others'.
 const api: GreenlightApi = {
@@ -49,7 +50,6 @@ const api: GreenlightApi = {
   settingsSet: (key, value) => ipcRenderer.invoke(Channels.settingsSet, key, value),
   findClaude: () => ipcRenderer.invoke(AgentChannels.findClaude),
   checkSignedIn: () => ipcRenderer.invoke(AgentChannels.checkSignedIn),
-  listAgents: () => ipcRenderer.invoke(AgentChannels.list),
   onAgentEvent: (listener) => {
     const handler = (_e: unknown, msg: AgentEventMessage): void => listener(msg);
     ipcRenderer.on(AgentChannels.event, handler);
@@ -297,6 +297,8 @@ const api: GreenlightApi = {
   // rebrand: the one-time renamed note
   renamedNote: () => ipcRenderer.invoke(RenamedNoteChannels.get),
   renamedNoteDismiss: () => ipcRenderer.invoke(RenamedNoteChannels.dismiss),
+  // cleanup-perf: the status bar's branch and clean/dirty dot
+  gitStatus: (projectId) => ipcRenderer.invoke(GitStatusChannels.status, projectId),
 };
 
 contextBridge.exposeInMainWorld("greenlight", api);

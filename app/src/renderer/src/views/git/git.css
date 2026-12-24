@@ -1,11 +1,10 @@
 /* Git view (views/git) and git-extras (files per commit). Moved out of views/views.css in wave 15 and restyled for the Loomwork theme.
-   This file loads before theme.css and views.css, so overrides of .card / .chip are scoped under .git-view. Theme tokens only. */
+   This file loads after theme.css and views.css; overrides of .card / .chip are scoped under .git-view. Theme tokens only. */
 .git-view { display: grid; gap: 18px; align-content: start; }
 .git-head-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .git-remote { font-family: var(--mono); font-size: 12px; max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .git-view .git-branch-chip { font-family: var(--mono); font-weight: 500; }
 .git-tabs { display: none; gap: 6px; }
-.git-columns { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 
 /* The three panels */
 .git-view .git-panel.card { align-content: start; min-width: 0; padding: 16px; gap: 12px; }
@@ -49,6 +48,5 @@
 
 @media (max-width: 1200px) {
   .git-tabs { display: flex; }
-  .git-columns { grid-template-columns: 1fr; }
   .git-panel:not(.active) { display: none; }
 }

@@ -24,13 +24,15 @@ export function sinceText(iso: string | null, now: number): string | null {
   return `${Math.round(m / 60)} h ago`;
 }
 
-/** Re-renders every 30 s so "3 min ago" stays true. */
-function useNow(): number {
+/** Re-renders every 30 s while `on`, so "3 min ago" stays true. */
+function useNow(on: boolean): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
+    if (!on) return;
+    setNow(Date.now());
     const t = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(t);
-  }, []);
+  }, [on]);
   return now;
 }
 
@@ -78,7 +80,7 @@ export interface WorkerCheckPanelProps {
 }
 
 export function WorkerCheckPanel({ workerId, check, onAnswer, onRetryMerge }: WorkerCheckPanelProps): ReactElement | null {
-  const now = useNow();
+  const now = useNow(check.result !== null);
   const [confirmPid, setConfirmPid] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

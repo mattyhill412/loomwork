@@ -22,9 +22,6 @@ export interface WipSquash {
 
 // ---------- done-check ----------
 
-/** A worker whose report is written but whose work isn't all committed is "unfinished", not "done" (WorkerState). */
-export const UNFINISHED_STATE = "unfinished" as const;
-
 /** What the worktree check found when the worker wrote its report. */
 export interface DoneCheckFacts {
   /** Commits on the task branch since its merge base with dev. */

@@ -9,8 +9,6 @@ export const WORKER_FREE_GB_KEY = "workers.minFreeGb";
 /** Default: 3 GB. 0 turns the check off. */
 export const WORKER_FREE_GB_DEFAULT = 3;
 export const WORKER_FREE_GB_RANGE = { min: 0, max: 64 } as const;
-/** How often a waiting worker re-checks free memory. */
-export const MEMORY_RECHECK_MS = 15_000;
 /** With nothing at all running, a waiting worker starts anyway after this long (so a PC that's always low still works). */
 export const MEMORY_STARVE_MS = 2 * 60_000;
 /** The note on a worker that started anyway after the wait above. */

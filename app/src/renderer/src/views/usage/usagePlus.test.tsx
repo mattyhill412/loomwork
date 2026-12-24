@@ -108,7 +108,7 @@ describe("Count cache reads", () => {
 
 describe("pause near the line", () => {
   const paused: UsagePauseState = { paused: true, resetsAt: new Date(NOW + 72 * 60_000 + 30_000).toISOString(), usedTokens: 9e6, limitTokens: 1e7, percent: 90 };
-  const data = { engine: { text: "Unity", tone: "ok" as const }, workersRunning: 0, usage: null, git: { text: "clean", tone: "ok" as const }, note: "" };
+  const data = { engine: { text: "Unity", tone: "ok" as const }, workersRunning: 0, git: { text: "clean", tone: "ok" as const }, note: "" };
 
   it("plan settings: the pause is off by default, at 90 %, and saves", async () => {
     await renderView();

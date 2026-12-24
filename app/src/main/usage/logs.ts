@@ -118,14 +118,6 @@ export interface FileState {
   offset: number;
 }
 
-export interface ReadResult {
-  entries: UsageEntry[];
-  /** Byte offset just after the last complete line read (a partial last line is left for next time). */
-  offset: number;
-  size: number;
-  mtimeMs: number;
-}
-
 const yieldNow = (): Promise<void> => new Promise((r) => setImmediate(r));
 
 /**

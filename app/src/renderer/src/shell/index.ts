@@ -4,7 +4,6 @@ export { TitleBar, type TitleBarProps } from "./TitleBar";
 export { StatusBar, type StatusBarProps, type StatusBarData } from "./StatusBar";
 export { ProjectSwitcher, type ProjectSwitcherProps } from "./ProjectSwitcher";
 export { PageHeader, type PageHeaderProps } from "./PageHeader";
-export { ViewPlaceholder, type ViewPlaceholderProps } from "./ViewPlaceholder";
 export { Modal, type ModalProps } from "./Modal";
 export { Welcome } from "./Welcome";
 export { VIEW_IDS, VIEWS, isViewId, type ViewId, type ViewMeta } from "./views";

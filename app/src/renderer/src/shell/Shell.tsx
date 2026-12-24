@@ -73,7 +73,6 @@ function Frame({ view, setView, badges }: { view: ViewId; setView: (v: ViewId) =
   const status: StatusBarData = {
     engine: current ? { text: engineLabel(current), tone: current.engine === "unity" ? "ok" : "idle" } : { text: "No project", tone: "idle" },
     workersRunning: counts.running,
-    usage: null,
     git, // git-view: real branch + clean/dirty dot (polled)
     note: current?.path ?? "",
   };

@@ -9,6 +9,11 @@ import type { UpdateDownloadState } from "@shared/wave12"; // update-download
 import type { ReleaseWatch } from "@shared/wave12"; // github-connect
 import { NEW_PROJECT_STEPS, type NewProjectRequest, type NewProjectRun } from "@shared/wave12"; // new-project
 
+import { preloadViews } from "../views";
+
+// Views load on demand in the app. Tests load them up front, so a view shows as soon as it's picked.
+await preloadViews();
+
 type Mocked<T> = { [K in keyof T]: T[K] extends (...args: infer A) => infer R ? Mock<(...args: A) => R> : T[K] };
 
 export type MockBridge = Mocked<GreenlightApi> & {
@@ -97,7 +102,6 @@ export function installBridge(over: Partial<GreenlightApi> = {}): MockBridge {
     settingsSet: vi.fn().mockResolvedValue(undefined),
     findClaude: vi.fn().mockResolvedValue({ found: true, path: "C:\\Users\\me\\.local\\bin\\claude.exe", version: "3.1.0" }),
     checkSignedIn: vi.fn().mockResolvedValue({ status: "signed-in", authMethod: "claude.ai" }),
-    listAgents: vi.fn().mockResolvedValue([]),
     onAgentEvent: vi.fn().mockReturnValue(() => {}),
     wavesList: vi.fn().mockResolvedValue([]),
     wavesSaveDoc: vi.fn().mockImplementation(async (projectId: string, n: number, designText: string) => wave({ projectId, n, designText })),
@@ -317,6 +321,11 @@ export function installBridge(over: Partial<GreenlightApi> = {}): MockBridge {
     // rebrand: no renamed note by default (a fresh install)
     renamedNote: vi.fn().mockResolvedValue({ show: false }),
     renamedNoteDismiss: vi.fn().mockResolvedValue(undefined),
+    // cleanup-perf: the status bar follows whatever gitOverview is mocked with
+    gitStatus: vi.fn().mockImplementation(async (projectId: string) => {
+      const o = await api.gitOverview(projectId);
+      return { isRepo: o.isRepo !== false, branch: o.branch, changed: o.changes.length > 0 };
+    }),
   };
   const complete: GreenlightApi = api; // fails to compile if the bridge grows a method this mock lacks
   Object.assign(complete, over);

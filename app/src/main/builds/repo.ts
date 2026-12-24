@@ -128,5 +128,3 @@ export function buildsRepo(db: DatabaseSync, now: () => Date = () => new Date())
     },
   };
 }
-
-export type BuildsRepo = ReturnType<typeof buildsRepo>;

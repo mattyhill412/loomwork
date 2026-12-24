@@ -23,7 +23,7 @@ import { desktopOs } from "@shared/wave16";
 import { pathPending } from "../paths/shellPath";
 import { resolveGit } from "./macGit";
 
-let defaultGitPath = "git";
+const defaultGitPath = "git";
 
 const GIT_MISSING_WINDOWS =
   `Git isn't installed, or isn't on PATH. Install Git for Windows (https://git-scm.com/download/win), then restart ${PRODUCT_NAME}.`;
@@ -34,17 +34,12 @@ export const gitMissingMessage = (platform: string): string => (desktopOs(platfo
 /** Shown when git can't be started at all. */
 export const GIT_MISSING_MESSAGE = gitMissingMessage(process.platform);
 
-/** Sets the git executable used by clients created without an explicit `gitPath`. */
-export function setGitExecutable(path: string): void {
-  defaultGitPath = path;
-}
-
 export function getGitExecutable(): string {
   return defaultGitPath;
 }
 
 export interface GitOptions {
-  /** The git executable. Defaults to `setGitExecutable()`'s value, which is `git` on PATH. */
+  /** The git executable. Defaults to `git` on PATH. */
   gitPath?: string;
   /** Extra environment variables for every call (merged over process.env). */
   env?: Record<string, string>;

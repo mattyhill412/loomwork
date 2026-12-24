@@ -1,6 +1,6 @@
 /* Workers view (views/workers): stat tiles, worker cards, the worker check, resume, crash-scan and merge pieces.
    Moved out of views/views.css in wave 15 and restyled for the Loomwork theme (docs/design/loomwork-theme.md, mockups/ThemeLight.html).
-   This file loads before theme.css and views.css, so rules that override a base control (.card, .btn, .chip) are scoped
+   This file loads after theme.css and views.css; rules that override a base control (.card, .btn, .chip) are scoped
    under .workers-view or .worker to outrank them. Theme tokens only; no hard-coded colours. */
 
 /* Stat tiles: a big coloured number beside the label. */
@@ -16,6 +16,8 @@
 /* Cards: two per row on wide windows, one under ~1100 px. */
 .worker-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
 .worker-list:empty { display: none; }
+/* Cards off screen aren't laid out or painted until they scroll near, so a project with hundreds stays smooth. */
+.worker-list > .worker { content-visibility: auto; contain-intrinsic-size: auto 240px; }
 .worker { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px 18px; display: grid; gap: 12px; min-width: 0; }
 /* A state reads from its chip; failed cards also get a quiet red border so they stand out when scanning. */
 .worker.failed, .worker.compile-failed { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }

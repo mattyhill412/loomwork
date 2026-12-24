@@ -3,10 +3,6 @@
    Moved out of views/views.css in wave 15 (polish-b) and restyled for the Loomwork theme (docs/design/loomwork-theme.md). */
 
 /* Level control and outcome */
-.test-level { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.test-level select { font-size: 12px; min-height: 26px; padding: 2px 8px; }
-.test-level-help { max-width: 52ch; }
-.plan-task .test-level { margin-top: 6px; }
 .testing-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
 .safety-net { margin: 10px 0; }
 

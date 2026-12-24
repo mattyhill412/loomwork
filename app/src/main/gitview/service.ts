@@ -2,7 +2,8 @@
 import { stat } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
 import type { GitBranchInfo, GitFetchErrorKind, GitOverview, GitViewApi } from "@shared/release";
-import { GitError, type GitClient } from "../git";
+import type { GitStatusApi } from "@shared/wave17";
+import { GitError, parseStatusV2, type GitClient } from "../git";
 import { COMMIT_FORMAT, githubWebUrl, parseCommits, parsePorcelainV1, parseRefs, REF_FIELDS, REF_FIELDS_AB } from "./parse";
 import { PRODUCT_NAME } from "@shared/wave14";
 
@@ -49,7 +50,7 @@ const empty = (projectId: string): GitOverview => ({
   fetchedAt: null,
 });
 
-export function createGitView(deps: GitViewDeps): GitViewApi {
+export function createGitView(deps: GitViewDeps): GitViewApi & GitStatusApi {
   function client(projectId: string): GitClient {
     const p = deps.getProject(projectId);
     if (!p) throw new Error(`That project isn't in ${PRODUCT_NAME} any more`);
@@ -89,10 +90,12 @@ export function createGitView(deps: GitViewDeps): GitViewApi {
     const parsed = parseRefs(refs.out);
     if (refs.needsAheadBehind) await fillAheadBehind(g, parsed.branches);
     const remoteUrl = remote.code === 0 ? remote.stdout.trim() || null : null;
+    // A repo with no commits has a branch, but no ref for it yet.
+    const unborn = log.code !== 0 && !parsed.branch ? await g.exec(["symbolic-ref", "--quiet", "--short", "HEAD"]) : null;
     return {
       projectId,
       isRepo: true,
-      branch: parsed.branch,
+      branch: parsed.branch ?? (unborn?.code === 0 ? unborn.stdout.trim() : null),
       remoteUrl,
       remoteWebUrl: githubWebUrl(remoteUrl),
       branches: parsed.branches,
@@ -117,6 +120,13 @@ export function createGitView(deps: GitViewDeps): GitViewApi {
   }
 
   return {
+    async gitStatus(projectId) {
+      const g = client(projectId);
+      const r = await g.exec(["--no-optional-locks", "status", "--porcelain=v2", "--branch", "-z"]).catch(() => null);
+      if (r?.code !== 0) return { isRepo: false, branch: null, changed: false }; // no repo, no folder, or no git
+      const s = parseStatusV2(r.stdout);
+      return { isRepo: true, branch: s.branch, changed: s.changes.length > 0 };
+    },
     async gitOverview(projectId) {
       return overview(projectId, client(projectId));
     },

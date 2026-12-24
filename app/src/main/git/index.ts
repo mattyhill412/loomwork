@@ -1,4 +1,4 @@
-export { git, GitClient, setGitExecutable, getGitExecutable } from "./client";
+export { git, GitClient, getGitExecutable } from "./client";
 export type { GitOptions, RunResult, MergeResult, AheadBehind } from "./client";
 export { GitError, GitRefusedError } from "./errors";
 export type { ChangeKind, Commit, DiffStat, DiffStatFile, FileChange, RemoteHead, Status, Worktree } from "./parse";

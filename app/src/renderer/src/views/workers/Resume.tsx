@@ -33,13 +33,19 @@ export function useResume(projectId: string | null, workers: WorkerView[], upser
     void reload().catch(() => {});
   }, [reload, key]);
 
-  return {
-    resumable,
-    interrupted,
-    async resume(w, note) {
+  // Stable, so the memoised worker cards don't re-render with the list.
+  const resume = useCallback(
+    async (w: WorkerView, note?: string): Promise<void> => {
       upsert(await window.greenlight.workersResume(w.id, note));
       await reload().catch(() => {});
     },
+    [upsert, reload],
+  );
+
+  return {
+    resumable,
+    interrupted,
+    resume,
     async resumeAll() {
       if (!projectId) return;
       const started = await window.greenlight.workersResumeAll(projectId);
@@ -163,7 +169,7 @@ export function ResumeHistory({ worker: w }: { worker: WorkerView }): ReactEleme
     if (!api?.workersResumes) return;
     let live = true;
     api.workersResumes(w.id).then(
-      (r) => live && setRecords(r ?? []),
+      (r) => live && setRecords((cur) => (r?.length ? r : cur.length ? [] : cur)), // most have none: nothing to re-render
       () => {},
     );
     return () => {

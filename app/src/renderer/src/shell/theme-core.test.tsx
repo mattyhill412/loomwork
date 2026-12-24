@@ -3,7 +3,6 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { THEME_FONTS, THEME_NEW_TOKENS } from "@shared/wave15";
 import { PageHeader } from "./PageHeader";
-import { ViewPlaceholder } from "./ViewPlaceholder";
 
 // The renderer tsconfig has no Node types and Vitest stubs CSS imports, so read the files through a plain dynamic import.
 const fs = (await import(/* @vite-ignore */ ["node", "fs"].join(":"))) as { readFileSync(path: string, encoding: "utf8"): string };
@@ -97,12 +96,5 @@ describe("PageHeader", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Welcome" })).toBeTruthy();
     expect(container.querySelector(".eyebrow")).toBeNull();
     expect(container.querySelector(".page-head-actions")).toBeNull();
-  });
-
-  it("is used by the placeholder views", () => {
-    render(<ViewPlaceholder id="history" />);
-    const section = screen.getByRole("region", { name: "History" });
-    expect(section.querySelector(".page-head .eyebrow")?.textContent).toBe("History");
-    expect(screen.getByText("Coming soon")).toBeTruthy();
   });
 });

@@ -100,6 +100,14 @@ describe("projectDetect", () => {
     expect(noGit.get(CHECK.gitInstalled)?.status).toBe("fail");
   });
 
+  it("dev checked out but with no commits: asks for a first commit, not for a new branch", async () => {
+    await git(proj, { env }).run(["init", "-q", "-b", "dev"]);
+    const dev = byId(await createProjectSetup(deps()).projectDetect(id)).get(CHECK.gitDev);
+    expect(dev).toMatchObject({ status: "fail", detail: expect.stringContaining("no commits yet") });
+    expect(dev?.fix?.[0]?.command).toContain("git commit");
+    expect(dev?.fix?.[0]?.command).not.toContain("switch");
+  });
+
   it("on a Mac: Mac steps, and a calm note instead of a missing Unity editor", async () => {
     const mac = byId(await createProjectSetup(deps({ platform: "darwin", findClaude: async () => ({ found: false, searched: [] }) })).projectDetect(id));
     expect(mac.get(CHECK.unityEditor)).toMatchObject({ status: "skipped", detail: UNITY_ON_MAC_NOTE });

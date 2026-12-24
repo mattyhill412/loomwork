@@ -37,7 +37,6 @@ export interface GreenlightApi extends WaveApi, ContextApi {
   settingsSet(key: string, value: unknown): Promise<void>;
   findClaude(): Promise<ClaudeInfo>;
   checkSignedIn(): Promise<SignInStatus>;
-  listAgents(): Promise<AgentInfo[]>;
   /** Subscribe to streamed agent events. Returns an unsubscribe function. */
   onAgentEvent(listener: (msg: AgentEventMessage) => void): () => void;
 }
@@ -57,7 +56,6 @@ export const Channels = {
 export const AgentChannels = {
   findClaude: "agents:findClaude",
   checkSignedIn: "agents:checkSignedIn",
-  list: "agents:list",
   /** Push channel, main -> renderer. Payload: AgentEventMessage. */
   event: "agents:event",
 } as const;
@@ -262,3 +260,6 @@ export interface GreenlightApi extends UnityLightApi {}
 // rebrand (wave 14): the one-time "Greenlight Studio is now Loomwork" note after a profile move.
 import type { RenamedNoteApi } from "./wave14";
 export interface GreenlightApi extends RenamedNoteApi {}
+// cleanup-perf (wave 17): the status bar's branch and clean/dirty dot.
+import type { GitStatusApi } from "./wave17";
+export interface GreenlightApi extends GitStatusApi {}

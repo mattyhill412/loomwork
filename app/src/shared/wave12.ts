@@ -1,10 +1,8 @@
 // Wave 12 contract (v0.9.4). Append-only. One section per task: add your types ONLY inside your own section.
 
 // ---------- update-download ----------
-import { PRODUCT_NAME, UPDATE_ASSET_PATTERNS } from "./wave14";
+import { PRODUCT_NAME } from "./wave14";
 
-/** The installer's name on a release (electron-builder.yml `nsis.artifactName`). rebrand: releases up to 1.0.0 also carry the old name. */
-export const UPDATE_ASSET_PATTERN: string = UPDATE_ASSET_PATTERNS[0];
 /** A real installer is far bigger than this; anything smaller is a broken download. */
 export const UPDATE_MIN_BYTES = 50 * 1024 * 1024;
 /** Shown when the GitHub CLI is missing or signed out (Download then opens the release page instead). */

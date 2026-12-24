@@ -91,6 +91,11 @@ function DesignDoc({ project }: { project: Project }): ReactElement {
   const [launching, setLaunching] = useState(false);
   const [launchError, setLaunchError] = useState<string | null>(null);
   const planBtn = useRef<HTMLButtonElement>(null);
+  const activeItem = useRef<HTMLButtonElement>(null);
+  // A long list opens on its newest wave, which would be out of sight.
+  useEffect(() => {
+    void activeItem.current?.scrollIntoView?.({ block: "nearest" }); // returns a promise: mustn't become the effect's cleanup
+  }, [selected, load.state]);
   /** planning-restart: waves whose planning run stopped when Greenlight closed. */
   const [interrupted, setInterrupted] = useState<Set<number>>(() => new Set());
   /** planning-restart: remembers in main that the plan was opened, so "Start wave" survives a restart. */
@@ -439,6 +444,7 @@ function DesignDoc({ project }: { project: Project }): ReactElement {
                   <button
                     key={w.n}
                     type="button"
+                    ref={w.n === selected ? activeItem : undefined}
                     className={w.n === selected ? "wave-item active" : "wave-item"}
                     aria-current={w.n === selected ? "true" : undefined}
                     onClick={() => selectWave(w.n)}

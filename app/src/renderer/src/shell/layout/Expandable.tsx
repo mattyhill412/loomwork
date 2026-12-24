@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from "react";
 
 export interface ExpandableProps {
   /** Classes for the content box (e.g. "log"). It gets "expanded" added while maximised. */
@@ -8,6 +8,19 @@ export interface ExpandableProps {
   /** What the toggle names, e.g. "log" gives "Show the whole log". */
   noun?: string;
   children: ReactNode;
+}
+
+/** Boxes to measure in the next frame, all together: each first read after a change makes the browser lay out the page. */
+const due = new Set<() => void>();
+function measureSoon(check: () => void): void {
+  if (due.size === 0) {
+    requestAnimationFrame(() => {
+      const checks = [...due];
+      due.clear();
+      for (const c of checks) c();
+    });
+  }
+  due.add(check);
 }
 
 /**
@@ -20,23 +33,26 @@ export function Expandable({ className, label, noun = "text", children }: Expand
   const box = useRef<HTMLDivElement>(null);
   const id = useId();
 
-  const check = useRef<() => void>(() => {});
-  check.current = (): void => {
+  const isExpanded = useRef(expanded);
+  isExpanded.current = expanded;
+  const [check] = useState(() => (): void => {
     const el = box.current;
-    if (!el || expanded) return;
+    if (!el || isExpanded.current) return;
+    // Not on screen (a closed <details>, a card far down the list): asking for its size would force a layout of
+    // everything the browser is skipping. The ResizeObserver below fires once it's shown.
+    if (el.checkVisibility?.({ contentVisibilityAuto: true }) === false) return;
     const cut = (el.querySelector("pre") ?? el) as HTMLElement;
-    const over = cut.scrollHeight > cut.clientHeight + 1;
-    setOverflows((prev) => (prev === over ? prev : over));
-  };
-  useLayoutEffect(() => check.current());
+    setOverflows(cut.scrollHeight > cut.clientHeight + 1);
+  });
+  useEffect(() => measureSoon(check));
   // Content can start hidden (a closed <details>) or grow later: re-check when the box changes size.
   useEffect(() => {
     const el = box.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => check.current());
+    const ro = new ResizeObserver(check);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [check]);
 
   return (
     <div className={`expandable${expanded ? " is-expanded" : ""}`}>
