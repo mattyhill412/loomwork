@@ -130,4 +130,3 @@ export function explainCache(dir: string) {
     },
   };
 }
-export type ExplainCache = ReturnType<typeof explainCache>;

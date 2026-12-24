@@ -74,7 +74,7 @@ export const WorkerCard = memo(function WorkerCard({ worker: w, outcome, onAnswe
         <h3 id={`${id}-slug`}>{w.slug}</h3>
         <span className={`chip ${stateTone}`}>{state.text}</span>
         {w.bump ? (
-          <span className="chip plain neutral bump" title={w.why ?? undefined}>
+          <span className="chip plain bump" title={w.why ?? undefined}>
             {BUMP_LABEL[w.bump]}
           </span>
         ) : null}

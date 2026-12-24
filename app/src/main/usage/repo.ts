@@ -115,5 +115,3 @@ export function usageRepo(db: DatabaseSync) {
     },
   };
 }
-
-export type UsageRepo = ReturnType<typeof usageRepo>;

@@ -50,7 +50,6 @@ const api: GreenlightApi = {
   settingsSet: (key, value) => ipcRenderer.invoke(Channels.settingsSet, key, value),
   findClaude: () => ipcRenderer.invoke(AgentChannels.findClaude),
   checkSignedIn: () => ipcRenderer.invoke(AgentChannels.checkSignedIn),
-  listAgents: () => ipcRenderer.invoke(AgentChannels.list),
   onAgentEvent: (listener) => {
     const handler = (_e: unknown, msg: AgentEventMessage): void => listener(msg);
     ipcRenderer.on(AgentChannels.event, handler);

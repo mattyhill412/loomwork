@@ -303,7 +303,7 @@ describe("plan settings", () => {
 });
 
 describe("status bar chip", () => {
-  const data = { engine: { text: "Unity", tone: "ok" as const }, workersRunning: 0, usage: null, git: { text: "clean", tone: "ok" as const }, note: "" };
+  const data = { engine: { text: "Unity", tone: "ok" as const }, workersRunning: 0, git: { text: "clean", tone: "ok" as const }, note: "" };
 
   it("near: amber chip", async () => {
     api.usageSummary.mockResolvedValue(summary({ warnings: [warn("window", 0.85, "near")] }));

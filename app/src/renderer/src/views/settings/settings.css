@@ -1,6 +1,11 @@
 /* Settings (views/settings): every card and row, the Workers and Unity limits, Updates and the status-bar update chip.
    Moved out of views/views.css in wave 15 (polish-b) and restyled for the Loomwork theme (docs/design/loomwork-theme.md).
-   The older ".settings" and ".setting" base rules live in shell/theme.css; the rules here refine them. */
+   The ".settings" and ".setting" base rules come first; the rules after them refine them. */
+
+.settings { display: grid; gap: 14px; max-width: 760px; }
+.setting { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 18px; align-items: center; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-md); }
+.setting p { font-size: 13px; color: var(--muted); grid-column: 1; }
+.setting .ctl { grid-row: 1 / span 2; grid-column: 2; display: flex; gap: 8px; align-items: center; }
 
 .settings-view .settings { max-width: 820px; gap: 14px; }
 

@@ -5,9 +5,7 @@ import type { Tone } from "../lib/format";
 export interface StatusBarData {
   engine: { text: string; tone: Tone };
   workersRunning: number;
-  /** Usage meter text. Null hides it. */
-  usage: string | null;
-  /** "—" until the git service lands in wave 3. */
+  /** The branch and a clean/dirty dot. */
   git: { text: string; tone: Tone };
   /** Right-hand note, e.g. the project folder. */
   note: string;
@@ -30,7 +28,6 @@ export function StatusBar({ data, onOpenGit, children }: StatusBarProps): ReactE
         {data.engine.text}
       </span>
       <span>{workers}</span>
-      {data.usage ? <span>{data.usage}</span> : null}
       <button type="button" className="sb-link" title="Open Git" aria-label={`Git: ${data.git.text}`} onClick={onOpenGit}>
         <i className="dot" style={{ background: `var(--${data.git.tone})` }} />
         Git {data.git.text}

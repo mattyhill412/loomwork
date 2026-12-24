@@ -1,9 +1,7 @@
 // API LIST PRICES, in USD per million tokens. Used ONLY for "API-equivalent" estimates in the Usage view: on a
 // subscription plan nobody is billed these amounts. Greenlight never pays for, resells or routes Claude usage.
-// Update the table (and `PRICES_AS_OF`) when list prices change.
+// Update the table when list prices change. Last checked: 2026-11-20.
 import type { UsageTokens } from "@shared/wave8";
-
-export const PRICES_AS_OF = "2026-11-20";
 
 export interface ModelPrice {
   input: number;

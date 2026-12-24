@@ -1,6 +1,6 @@
 /* Workers view (views/workers): stat tiles, worker cards, the worker check, resume, crash-scan and merge pieces.
    Moved out of views/views.css in wave 15 and restyled for the Loomwork theme (docs/design/loomwork-theme.md, mockups/ThemeLight.html).
-   This file loads before theme.css and views.css, so rules that override a base control (.card, .btn, .chip) are scoped
+   This file loads after theme.css and views.css; rules that override a base control (.card, .btn, .chip) are scoped
    under .workers-view or .worker to outrank them. Theme tokens only; no hard-coded colours. */
 
 /* Stat tiles: a big coloured number beside the label. */

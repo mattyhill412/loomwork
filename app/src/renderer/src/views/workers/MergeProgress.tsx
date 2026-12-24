@@ -4,8 +4,6 @@ import type { IntegrateStage } from "@shared/wave";
 import { formatElapsed } from "../../lib/agentActivity";
 import type { AgentActivity } from "../../state/agentActivity";
 
-export const STAGE_ORDER: IntegrateStage[] = ["reviewing", "test-merging", "checking", "testing-edit", "testing-play", "rerunning", "merging"];
-
 export const STAGE_LABEL: Record<IntegrateStage, string> = {
   reviewing: "Reviewing the changes",
   "test-merging": "Trying the merge in a separate copy",

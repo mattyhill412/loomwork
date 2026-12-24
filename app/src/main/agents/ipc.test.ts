@@ -24,9 +24,8 @@ describe("registerAgentIpc", () => {
       find: async () => ({ found: true, path: "C:\\claude.exe", version: "1" }),
       signedIn: async () => ({ status: "signed-in" }),
     });
-    expect([...handlers.keys()].sort()).toEqual([AgentChannels.checkSignedIn, AgentChannels.findClaude, AgentChannels.list].sort());
+    expect([...handlers.keys()].sort()).toEqual([AgentChannels.checkSignedIn, AgentChannels.findClaude].sort());
     expect(await handlers.get(AgentChannels.checkSignedIn)!()).toEqual({ status: "signed-in" });
-    expect(await handlers.get(AgentChannels.list)!()).toEqual([]);
     listeners.forEach((l) => l({ agentId: "a", event: { kind: "text", text: "hi" } }));
     expect(sent).toEqual([[AgentChannels.event, { agentId: "a", event: { kind: "text", text: "hi" } }]]);
   });

@@ -102,7 +102,6 @@ export function installBridge(over: Partial<GreenlightApi> = {}): MockBridge {
     settingsSet: vi.fn().mockResolvedValue(undefined),
     findClaude: vi.fn().mockResolvedValue({ found: true, path: "C:\\Users\\me\\.local\\bin\\claude.exe", version: "3.1.0" }),
     checkSignedIn: vi.fn().mockResolvedValue({ status: "signed-in", authMethod: "claude.ai" }),
-    listAgents: vi.fn().mockResolvedValue([]),
     onAgentEvent: vi.fn().mockReturnValue(() => {}),
     wavesList: vi.fn().mockResolvedValue([]),
     wavesSaveDoc: vi.fn().mockImplementation(async (projectId: string, n: number, designText: string) => wave({ projectId, n, designText })),

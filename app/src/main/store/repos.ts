@@ -77,7 +77,6 @@ const projectCols: Columns<Project> = {
   lastOpenedAt: "last_opened_at",
 };
 export type ProjectPatch = Partial<Pick<Project, "name" | "engine" | "engineVersion" | "lastOpenedAt">>;
-export type ProjectsRepo = ReturnType<typeof projectsRepo>;
 
 export function projectsRepo(db: DatabaseSync, now: Clock) {
   const get = (id: string): Project | null => {

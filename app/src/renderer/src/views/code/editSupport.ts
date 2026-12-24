@@ -6,8 +6,6 @@ import { PRODUCT_NAME } from "@shared/wave14";
 
 /** While Greenlight compiles or tests the edit, nothing in it can change. */
 export const isBusy = (s: ManualEditState): boolean => s === "compiling" || s === "testing";
-/** States the user can keep editing in. */
-export const isEditable = (s: ManualEditState): boolean => s === "editing" || s === "compile-failed" || s === "test-failed";
 /** Merged and discarded edits are over. */
 export const isOpen = (s: ManualEditState): boolean => s !== "merged" && s !== "discarded";
 
