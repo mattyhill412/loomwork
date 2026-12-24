@@ -1,5 +1,6 @@
 import type { ReactElement, ReactNode } from "react";
 import type { Tone } from "../lib/format";
+import { PartBoundary } from "./ErrorBoundary";
 
 /** What the status bar shows. */
 export interface StatusBarData {
@@ -33,8 +34,12 @@ export function StatusBar({ data, onOpenGit, children }: StatusBarProps): ReactE
         Git {data.git.text}
       </button>
       {children}
-      <UsageStatusChip />
-      <UpdateStatusChip />
+      <PartBoundary name="The usage notice" as="chip">
+        <UsageStatusChip />
+      </PartBoundary>
+      <PartBoundary name="The update notice" as="chip">
+        <UpdateStatusChip />
+      </PartBoundary>
       <span className="spacer" />
       <span className="sb-proj" title={data.note}>
         {data.note}

@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState, type KeyboardEvent, type React
 import type { Project } from "@shared/ipc";
 import { engineLabel, formatDate, plainError } from "../lib/format";
 import { ProjectsContext } from "../state/projects";
+import { DialogBoundary } from "./ErrorBoundary";
 import { ChevronDown } from "./icons";
 import { NewProjectDialog } from "../views/newProject";
 
@@ -190,13 +191,15 @@ export function ProjectSwitcher({ projects, current, onSwitch, onOpenFolder, ope
         </div>
       )}
       {creating ? (
-        <NewProjectDialog
-          onClose={() => setCreating(false)}
-          onOpenProject={(p) => {
-            setCreating(false);
-            onSwitch(p);
-          }}
-        />
+        <DialogBoundary name="New project" onClose={() => setCreating(false)}>
+          <NewProjectDialog
+            onClose={() => setCreating(false)}
+            onOpenProject={(p) => {
+              setCreating(false);
+              onSwitch(p);
+            }}
+          />
+        </DialogBoundary>
       ) : null}
     </div>
   );

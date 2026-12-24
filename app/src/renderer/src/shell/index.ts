@@ -5,6 +5,7 @@ export { StatusBar, type StatusBarProps, type StatusBarData } from "./StatusBar"
 export { ProjectSwitcher, type ProjectSwitcherProps } from "./ProjectSwitcher";
 export { PageHeader, type PageHeaderProps } from "./PageHeader";
 export { Modal, type ModalProps } from "./Modal";
+export { WindowBoundary } from "./ErrorBoundary";
 export { Welcome } from "./Welcome";
 export { VIEW_IDS, VIEWS, isViewId, type ViewId, type ViewMeta } from "./views";
 export { useViewState, useView, ViewContext, type ViewState } from "./useView";
