@@ -44,10 +44,9 @@ jobs:
         if: ${{ !cancelled() }}
 
   # The experimental Mac app: builds the .dmg, then checks the result by mounting it and running the app inside.
-  # Nothing on the Windows side needs this job, so a Mac failure never blocks or changes the Windows release.
+  # It runs beside check-mac; release-mac needs both to pass. Nothing on the Windows side needs this job, so a Mac failure never blocks or changes the Windows release.
   mac-dmg:
     if: github.event_name == 'push'
-    needs: check-mac
     runs-on: macos-latest
     timeout-minutes: 30
     permissions:
@@ -178,7 +177,7 @@ jobs:
   # Adds the Mac .dmg to the release the `release` job made, and only then mentions it in the notes.
   release-mac:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/v')
-    needs: [release, mac-dmg]
+    needs: [release, check-mac, mac-dmg]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
