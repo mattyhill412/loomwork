@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { git, GitClient } from "../git";
 import { GitViewChannels } from "@shared/release";
+import { GitStatusChannels } from "@shared/wave17";
 import { classifyFetchError, createGitView, registerGitViewIpc } from ".";
 
 // Every repo lives in a temp dir, with the user's global and system git config ignored.
@@ -41,6 +42,26 @@ beforeEach(() => {
 
 afterEach(() => {
   rmSync(root, { recursive: true, force: true, maxRetries: 5 });
+});
+
+describe("gitStatus", () => {
+  it("gives the branch and whether anything is uncommitted, new files included", async () => {
+    const g = await initRepo();
+    expect(await view(g.repoPath).gitStatus("p1")).toEqual({ isRepo: true, branch: "dev", changed: false }); // no commits yet
+    await commit(g, "a.txt", "1", "first");
+    expect(await view(g.repoPath).gitStatus("p1")).toEqual({ isRepo: true, branch: "dev", changed: false });
+    writeFileSync(join(g.repoPath, "new.txt"), "x");
+    expect((await view(g.repoPath).gitStatus("p1")).changed).toBe(true);
+    await g.run(["checkout", "-q", "--detach"]);
+    expect((await view(g.repoPath).gitStatus("p1")).branch).toBeNull();
+  });
+
+  it("says a plain or missing folder isn't a repo", async () => {
+    const none = { isRepo: false, branch: null, changed: false };
+    mkdirSync(join(root, "plain"));
+    expect(await view(join(root, "plain")).gitStatus("p1")).toEqual(none);
+    expect(await view(join(root, "gone")).gitStatus("p1")).toEqual(none);
+  });
 });
 
 describe("gitOverview", () => {
@@ -209,7 +230,7 @@ describe("classifyFetchError", () => {
 });
 
 describe("registerGitViewIpc", () => {
-  it("registers both channels and validates the project id", async () => {
+  it("registers its channels and validates the project id", async () => {
     const handlers = new Map<string, (e: unknown, ...a: unknown[]) => unknown>();
     const calls: string[] = [];
     registerGitViewIpc(
@@ -217,11 +238,13 @@ describe("registerGitViewIpc", () => {
       {
         gitOverview: async (id) => (calls.push(`o:${id}`), {} as never),
         gitFetch: async (id) => (calls.push(`f:${id}`), {} as never),
+        gitStatus: async (id) => (calls.push(`s:${id}`), {} as never),
       },
     );
     await handlers.get(GitViewChannels.overview)!(null, "p1");
     await handlers.get(GitViewChannels.fetch)!(null, "p2");
-    expect(calls).toEqual(["o:p1", "f:p2"]);
+    await handlers.get(GitStatusChannels.status)!(null, "p3");
+    expect(calls).toEqual(["o:p1", "f:p2", "s:p3"]);
     expect(() => handlers.get(GitViewChannels.overview)!(null, "")).toThrow(/projectId/);
   });
 });

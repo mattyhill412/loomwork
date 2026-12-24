@@ -10,7 +10,7 @@ export interface GitStatusItem {
 export const GIT_POLL_MS = 15_000;
 const UNKNOWN: GitStatusItem = { text: "—", tone: "idle" };
 
-/** Polls `gitOverview` every ~15 s while the window has focus, on focus, and whenever `refreshKey` changes (the view). */
+/** Polls `gitStatus` every ~15 s while the window has focus, on focus, and whenever `refreshKey` changes (the view). */
 export function useGitStatus(projectId: string | null, refreshKey?: unknown): GitStatusItem {
   const [item, setItem] = useState<GitStatusItem>(UNKNOWN);
 
@@ -21,11 +21,11 @@ export function useGitStatus(projectId: string | null, refreshKey?: unknown): Gi
     }
     let live = true;
     const load = (): void => {
-      window.greenlight.gitOverview(projectId).then(
+      window.greenlight.gitStatus(projectId).then(
         (o) => {
           if (!live) return;
-          if (o.isRepo === false) setItem({ text: "not set up", tone: "idle" });
-          else setItem({ text: o.branch ?? "detached", tone: o.changes.length ? "warn" : "ok" });
+          if (!o.isRepo) setItem({ text: "not set up", tone: "idle" });
+          else setItem({ text: o.branch ?? "detached", tone: o.changed ? "warn" : "ok" });
         },
         () => live && setItem(UNKNOWN),
       );

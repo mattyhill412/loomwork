@@ -322,6 +322,11 @@ export function installBridge(over: Partial<GreenlightApi> = {}): MockBridge {
     // rebrand: no renamed note by default (a fresh install)
     renamedNote: vi.fn().mockResolvedValue({ show: false }),
     renamedNoteDismiss: vi.fn().mockResolvedValue(undefined),
+    // cleanup-perf: the status bar follows whatever gitOverview is mocked with
+    gitStatus: vi.fn().mockImplementation(async (projectId: string) => {
+      const o = await api.gitOverview(projectId);
+      return { isRepo: o.isRepo !== false, branch: o.branch, changed: o.changes.length > 0 };
+    }),
   };
   const complete: GreenlightApi = api; // fails to compile if the bridge grows a method this mock lacks
   Object.assign(complete, over);

@@ -262,3 +262,6 @@ export interface GreenlightApi extends UnityLightApi {}
 // rebrand (wave 14): the one-time "Greenlight Studio is now Loomwork" note after a profile move.
 import type { RenamedNoteApi } from "./wave14";
 export interface GreenlightApi extends RenamedNoteApi {}
+// cleanup-perf (wave 17): the status bar's branch and clean/dirty dot.
+import type { GitStatusApi } from "./wave17";
+export interface GreenlightApi extends GitStatusApi {}
