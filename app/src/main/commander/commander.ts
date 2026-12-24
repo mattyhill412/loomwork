@@ -2,6 +2,7 @@
 // Everything it touches is injected so tests can use temp repos, the fake claude and fake workers/engine packs.
 import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { realPathOf } from "../paths/realPath";
 import { join, resolve } from "node:path";
 import { bumpVersion, highestBump, pendingVersion, type Bump } from "@shared/version";
 import type {
@@ -197,10 +198,12 @@ export { runTestMode } from "./testLevels";
 
 /**
  * True if two paths name the same folder. Compares real paths, so Windows 8.3 short names (C:\Users\RUNNER~1)
- * and git's long forms match; falls back to a case-insensitive resolve when a path doesn't exist.
+ * and git's long forms match, and so do a Mac's /var and /private/var. Falls back to a case-insensitive resolve when a
+ * path doesn't exist (off Windows its existing parents are still resolved). Mac disks ignore case by default too.
  */
 export function samePath(a: string, b: string): boolean {
   const real = (p: string): string => {
+    if (process.platform !== "win32") return realPathOf(p);
     try {
       return realpathSync.native(p);
     } catch {
@@ -647,6 +650,8 @@ export function createCommander(deps: CommanderDeps): Commander {
       const p = project(projectId);
       const ownPack = deps.enginePackFor(p);
       if (!ownPack) throw new CommanderError(`This project's engine can't run tests in ${PRODUCT_NAME}.`);
+      const refusal = ownPack.runRefusal?.(); // mac-core
+      if (refusal) throw new CommanderError(refusal);
       const held = integrating.get(p.id);
       if (held) throw new CommanderError(mergeRunningMessage(held.since));
       if (runAllHub.running(p.id)) throw new CommanderError("All tests are already running on dev. Wait for that run to finish.");

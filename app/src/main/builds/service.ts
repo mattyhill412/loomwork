@@ -157,6 +157,8 @@ export function createBuildService(deps: BuildServiceDeps): BuildService {
 
       const pack = deps.enginePackFor(p);
       if (!pack?.buildPlayer) throw new BuildError(`${PRODUCT_NAME} can't build games for this project's engine yet.`);
+      const refusal = pack.runRefusal?.(); // mac-core: before waiting for or making the integration copy
+      if (refusal) throw new BuildError(refusal);
 
       // The integration copy is shared with merges: wait for one that's running (cancel still works while waiting).
       const intPath = integrationPathFor(deps.integrationRoot, p.id);

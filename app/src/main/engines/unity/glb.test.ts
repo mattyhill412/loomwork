@@ -114,13 +114,14 @@ describe("a textured export through the fake Unity", () => {
     const p = unityProject();
     const out = join(temp(), "out");
     const run = createUnityBatchRunner({
+      platform: "win32",
       unityCommand: { path: process.execPath, prefixArgs: [fixture], env: { FAKE_EXPORT_RESULT: "textured" } },
       gate: new UnityGate({ freeMemory: () => 64 * 1024 ** 3 }),
       gitDirs: [],
       logPollMs: 20,
       killImportWorkers: async () => {},
     });
-    const r = await exportUnityModels(p, out, run, { isEditorOpen: () => false });
+    const r = await exportUnityModels(p, out, run, { isEditorOpen: () => false, platform: "win32" });
     expect(r).toMatchObject({ ok: true, count: 1 });
     const [entry] = (await readManifest(out))!;
     const s = checkGlb(new Uint8Array(readFileSync(join(out, entry.file))));

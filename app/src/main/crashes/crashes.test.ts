@@ -185,6 +185,15 @@ describe("crash watch", () => {
     expect(w.history.records()).toEqual([{ at: "2026-12-05T18:00:00.000Z", kind: "unexpected" }]);
   });
 
+  it("does nothing on a Mac: no marker, no records", async () => {
+    watch({ platform: "darwin" });
+    const { w } = watch({ platform: "darwin" });
+    await w.ready;
+    expect(existsSync(join(dir, SESSION_FILE))).toBe(false);
+    expect(w.history.records()).toEqual([]);
+    w.stop();
+  });
+
   it("off Windows it never runs wevtutil", async () => {
     watch({ platform: "linux" });
     const { w } = watch({ platform: "linux" });

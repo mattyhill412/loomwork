@@ -22,6 +22,7 @@ function unityProject(productName: string | null = "Pocket Orchard"): string {
 
 function fakePack(env: Record<string, string>, extra: UnityPackOptions = {}) {
   return createUnityPack({
+    platform: "win32",
     unityCommand: { path: process.execPath, prefixArgs: [fixture], env },
     gate: new UnityGate({ freeMemory: () => 64 * 1024 ** 3 }),
     gitDirs: [],

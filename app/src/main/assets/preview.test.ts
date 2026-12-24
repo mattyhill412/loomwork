@@ -59,6 +59,7 @@ describe("assetsPreviewChange", () => {
     records = [];
     exporterCalls = 0;
     const run = createUnityBatchRunner({
+      platform: "win32",
       unityCommand: { path: process.execPath, prefixArgs: [fixture], env: { FAKE_EXPORT_RECORD: record } },
       gate: new UnityGate({ freeMemory: () => 64 * 1024 ** 3 }),
       gitDirs: [],
@@ -66,7 +67,7 @@ describe("assetsPreviewChange", () => {
     });
     const exporter: ModelExporter = async (wt, out, signal, only) => {
       exporterCalls++;
-      const r = await exportUnityModels(wt, out, run, { signal, only, isEditorOpen: () => false });
+      const r = await exportUnityModels(wt, out, run, { signal, only, isEditorOpen: () => false, platform: "win32" });
       records.push(JSON.parse(readFileSync(record, "utf8")) as Record);
       return r;
     };

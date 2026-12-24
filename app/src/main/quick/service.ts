@@ -231,6 +231,8 @@ export function createQuickChanges(deps: QuickChangeDeps): QuickChangeService {
     if (!w.worktree || !existsSync(w.worktree)) throw new EditRefusedError("This edit's copy of the project is missing. Discard it and start again.");
     busy.add(workerId);
     try {
+      const refusal = (await deps.enginePackFor(project(w.projectId)))?.runRefusal?.(); // mac-core: before committing anything
+      if (refusal) throw new EditRefusedError(refusal);
       const g = deps.git(w.worktree);
       // 1. Commit. Nothing new is fine when an earlier Finish already committed the changes.
       const message = typeof opts.message === "string" && opts.message.trim() ? opts.message.trim() : `Manual edit: ${m.title}`;

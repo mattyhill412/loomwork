@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { samePath } from "../../workercheck/processes";
 import { enginePackFor } from "../index";
 import { EDITOR_OPEN_HEADLINE, createUnityPack, type UnityPackOptions } from "./index";
 import { UnityGate } from "./gate";
@@ -25,6 +26,7 @@ function unityProject(version = "6000.0.23f1"): string {
 /** A pack that runs the fake Unity with node. Never the real Unity. */
 function fakePack(env: Record<string, string>, extra: UnityPackOptions = {}) {
   return createUnityPack({
+    platform: "win32",
     unityCommand: { path: process.execPath, prefixArgs: [fixture("fake-unity.mjs")], env },
     gate: new UnityGate({ freeMemory: () => 64 * 1024 ** 3 }),
     gitDirs: ["C:\\FakeGit\\cmd"],
@@ -48,7 +50,7 @@ describe("detect and findEditor", () => {
     const rootB = temp();
     write(join(rootB, "2022.3.50f1", "Editor", "Unity.exe"));
     write(join(rootA, "6000.0.1f1", "Editor", "Unity.exe"));
-    const pack = createUnityPack({ editorRoots: [rootA, rootB] });
+    const pack = createUnityPack({ platform: "win32", editorRoots: [rootA, rootB] });
     expect(await pack.findEditor(project)).toEqual({ path: join(rootB, "2022.3.50f1", "Editor", "Unity.exe"), version: "2022.3.50f1" });
 
     write(join(rootA, "2022.3.50f1", "Editor", "Unity.exe"));
@@ -59,17 +61,17 @@ describe("detect and findEditor", () => {
     const project = unityProject("1234.5.6f7");
     const extra = temp();
     write(join(extra, "1234.5.6f7", "Editor", "Unity.exe"));
-    expect((await createUnityPack({ extraEditorRoots: [extra] }).findEditor(project))!.version).toBe("1234.5.6f7");
+    expect((await createUnityPack({ platform: "win32", extraEditorRoots: [extra] }).findEditor(project))!.version).toBe("1234.5.6f7");
   });
 
   it("returns null when the editor is missing or the project has no version", async () => {
-    const pack = createUnityPack({ editorRoots: [temp()] });
+    const pack = createUnityPack({ platform: "win32", editorRoots: [temp()] });
     expect(await pack.findEditor(unityProject())).toBeNull();
     expect(await pack.findEditor(temp())).toBeNull();
   });
 
   it("check reports a missing editor", async () => {
-    const pack = createUnityPack({ editorRoots: [temp()], isEditorOpen: () => false });
+    const pack = createUnityPack({ platform: "win32", editorRoots: [temp()], isEditorOpen: () => false });
     expect(await pack.check(unityProject("9.9.9f9"))).toMatchObject({ ok: false, headline: "Unity 9.9.9f9 is not installed" });
   });
 });
@@ -82,7 +84,7 @@ describe("prepareWorktree", () => {
     const calls: { src: string; dst: string; flags: string[] }[] = [];
     const robocopy: Robocopy = async (src, dst, flags) => (calls.push({ src, dst, flags }), 3);
     const warnings: string[] = [];
-    await createUnityPack({ robocopy, warn: (m) => warnings.push(m) }).prepareWorktree(main, wt);
+    await createUnityPack({ platform: "win32", robocopy, warn: (m) => warnings.push(m) }).prepareWorktree(main, wt);
     expect(calls).toEqual([{ src: join(main, "Library"), dst: join(wt, "Library"), flags: LIBRARY_ROBOCOPY_FLAGS }]);
     expect(LIBRARY_ROBOCOPY_FLAGS.slice(0, 11)).toEqual([
       "/E", "/MT:16", "/R:1", "/W:1", "/XF", "*-lock", "UnityLockfile", "/XD", "ScriptAssemblies", "Bee", "/NFL",
@@ -94,13 +96,13 @@ describe("prepareWorktree", () => {
     const main = temp();
     mkdirSync(join(main, "Library"));
     const warnings: string[] = [];
-    await createUnityPack({ robocopy: async () => 8, warn: (m) => warnings.push(m) }).prepareWorktree(main, temp());
+    await createUnityPack({ platform: "win32", robocopy: async () => 8, warn: (m) => warnings.push(m) }).prepareWorktree(main, temp());
     expect(warnings).toHaveLength(1);
   });
 
   it("skips when the main checkout has no Library", async () => {
     let called = false;
-    await createUnityPack({ robocopy: async () => ((called = true), 0) }).prepareWorktree(temp(), temp());
+    await createUnityPack({ platform: "win32", robocopy: async () => ((called = true), 0) }).prepareWorktree(temp(), temp());
     expect(called).toBe(false);
   });
 
@@ -116,7 +118,7 @@ describe("prepareWorktree", () => {
     write(join(main, "Library", "PackageCache", "pkg", "a.txt"), "pkg");
     write(join(wt, "Assets", "Tracked.cs"), "tracked");
     const warnings: string[] = [];
-    await createUnityPack({ warn: (m) => warnings.push(m) }).prepareWorktree(main, wt);
+    await createUnityPack({ platform: "win32", warn: (m) => warnings.push(m) }).prepareWorktree(main, wt);
     expect(warnings).toEqual([]);
     expect(readFileSync(join(wt, "Library", "ArtifactDB"), "utf8")).toBe("db");
     expect(readFileSync(join(wt, "Library", "PackageCache", "pkg", "a.txt"), "utf8")).toBe("pkg");
@@ -175,8 +177,8 @@ describe("check with the fake Unity", () => {
     expect(s).toEqual({ ok: true, headline: "Compile OK (2 warnings)", errors: [], logPath });
     const rec = readRecord(record);
     expect(rec.argv).toEqual(["-batchmode", "-quit", "-nographics", "-projectPath", project, "-logFile", logPath]);
-    expect(rec.cwd.toLowerCase()).toBe(project.toLowerCase());
-    expect(rec.path.split(delimiter)[0]).toBe("C:\\FakeGit\\cmd");
+    expect(samePath(rec.cwd, project)).toBe(true);
+    expect(rec.path.startsWith(`C:\\FakeGit\\cmd${delimiter}`)).toBe(true);
   });
 
   it("reports compile errors", async () => {

@@ -30,6 +30,7 @@ function unityProject(): string {
 
 const fakeRun = (env: Record<string, string>, timeoutMs?: number, killed: number[] = []) =>
   createUnityBatchRunner({
+    platform: "win32",
     unityCommand: { path: process.execPath, prefixArgs: [fixture], env },
     gate: new UnityGate({ freeMemory: () => 64 * 1024 ** 3 }),
     gitDirs: [],
@@ -136,7 +137,7 @@ describe("exportUnityModels with a fake Unity", () => {
     const p = unityProject();
     const out = join(temp(), "out");
     const record = join(temp(), "rec.json");
-    const r = await exportUnityModels(p, out, fakeRun({ FAKE_EXPORT_RECORD: record }), { isEditorOpen: () => false });
+    const r = await exportUnityModels(p, out, fakeRun({ FAKE_EXPORT_RECORD: record }), { isEditorOpen: () => false, platform: "win32" });
     expect(r).toMatchObject({ ok: true, count: 2 });
     expect(r.note).toBeUndefined();
     const rec = JSON.parse(readFileSync(record, "utf8"));
@@ -152,19 +153,19 @@ describe("exportUnityModels with a fake Unity", () => {
   it("turns failures into plain sentences and still removes the script", async () => {
     const p = unityProject();
     const out = join(temp(), "out");
-    const compile = await exportUnityModels(p, out, fakeRun({ FAKE_EXPORT_RESULT: "compile" }), { isEditorOpen: () => false });
+    const compile = await exportUnityModels(p, out, fakeRun({ FAKE_EXPORT_RESULT: "compile" }), { isEditorOpen: () => false, platform: "win32" });
     expect(compile.ok).toBe(false);
     expect(compile.error).toMatch(/^The game has 1 compile error, so Unity couldn't export: CS1002: ; expected \(Assets\/Scripts\/Foo\.cs:3\)/);
-    const fail = await exportUnityModels(p, out, fakeRun({ FAKE_EXPORT_RESULT: "fail" }), { isEditorOpen: () => false });
+    const fail = await exportUnityModels(p, out, fakeRun({ FAKE_EXPORT_RESULT: "fail" }), { isEditorOpen: () => false, platform: "win32" });
     expect(fail.error).toBe("Unity couldn't export the models: boom");
-    const none = await exportUnityModels(p, out, fakeRun({ FAKE_EXPORT_RESULT: "nomanifest" }), { isEditorOpen: () => false });
+    const none = await exportUnityModels(p, out, fakeRun({ FAKE_EXPORT_RESULT: "nomanifest" }), { isEditorOpen: () => false, platform: "win32" });
     expect(none.error).toBe("Unity finished but didn't write any models");
     expect(existsSync(join(p, EXPORT_SCRIPT_PATH))).toBe(false);
   });
 
   it("refuses a project an editor has open, without writing the script", async () => {
     const p = unityProject();
-    const r = await exportUnityModels(p, join(temp(), "out"), fakeRun({}), { isEditorOpen: () => true });
+    const r = await exportUnityModels(p, join(temp(), "out"), fakeRun({}), { isEditorOpen: () => true, platform: "win32" });
     expect(r.ok).toBe(false);
     expect(r.error).toMatch(/A Unity Editor has .* open/);
     expect(existsSync(join(p, "Assets", "Editor"))).toBe(false);
@@ -172,7 +173,7 @@ describe("exportUnityModels with a fake Unity", () => {
 
   it("stops Unity at the timeout", async () => {
     const p = unityProject();
-    const r = await exportUnityModels(p, join(temp(), "out"), fakeRun({ FAKE_EXPORT_HANG: "1" }, 300), { isEditorOpen: () => false });
+    const r = await exportUnityModels(p, join(temp(), "out"), fakeRun({ FAKE_EXPORT_HANG: "1" }, 300), { isEditorOpen: () => false, platform: "win32" });
     expect(r.ok).toBe(false);
     expect(r.error).toBe("Unity didn't finish the model export within 1 second, so Loomwork stopped it.");
     expect(r.note).toBeUndefined();
@@ -187,7 +188,7 @@ describe("exportUnityModels with a fake Unity", () => {
     writeFileSync(join(p, "Temp", "UnityLockfile"), "");
     const run = fakeRun({ FAKE_EXPORT_HANG: "after-quit" }, 20_000, killed);
     const t0 = Date.now();
-    const r = await exportUnityModels(p, out, run, { isEditorOpen: () => false, only: "Enemies/Frog Boss" });
+    const r = await exportUnityModels(p, out, run, { isEditorOpen: () => false, platform: "win32", only: "Enemies/Frog Boss" });
     expect(Date.now() - t0).toBeLessThan(8_000);
     // The shared guard (guard.ts): the same plain note as checks, tests and builds, plus the same clean-up after a kill.
     expect(r).toMatchObject({ ok: true, count: 1, note: CLOSED_BY_GREENLIGHT });
@@ -200,8 +201,8 @@ describe("exportUnityModels with a fake Unity", () => {
   it("says when the project's Unity version isn't installed", async () => {
 
     const p = unityProject();
-    const run = createUnityBatchRunner({ editorRoots: [temp()], gitDirs: [] });
-    const r = await exportUnityModels(p, join(temp(), "out"), run, { isEditorOpen: () => false });
+    const run = createUnityBatchRunner({ platform: "win32", editorRoots: [temp()], gitDirs: [] });
+    const r = await exportUnityModels(p, join(temp(), "out"), run, { isEditorOpen: () => false, platform: "win32" });
     expect(r.error).toBe("Unity 6000.0.23f1 isn't installed. Install it from Unity Hub and try again.");
   });
 });

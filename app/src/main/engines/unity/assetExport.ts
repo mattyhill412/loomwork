@@ -8,6 +8,7 @@ import { findUnityEditor, DEFAULT_EDITOR_ROOTS, readEditorVersion } from "./edit
 import { AbortedError, defaultUnityGate, GateTimeoutError, type UnityGate } from "./gate";
 import { CLOSED_BY_GREENLIGHT, DEFAULT_QUIT_GRACE_MS, exportTimeoutMessage, killImportWorkers, runGuarded, type ImportWorkerKiller } from "./guard";
 import { isEditorOpen as realIsEditorOpen } from "./lock";
+import { UNITY_ON_MAC_NOTE } from "@shared/wave16";
 import { LEGACY_EDITOR_SCRIPTS, LOG_PREFIX, removeLeftoverScript } from "./leftovers";
 import { lastErrorLines, parseCompileErrors } from "./parse";
 import { defaultGitDirs, envWithPath, spawnProcess, type ProcessRunner, type UnityCommand } from "./run";
@@ -699,6 +700,8 @@ export interface UnityBatchRunnerOptions {
   logPollMs?: number;
   /** Cleans up a closed Unity's import workers (tests: a fake). */
   killImportWorkers?: ImportWorkerKiller;
+  /** On "darwin" the run is refused (default: this machine's). */
+  platform?: NodeJS.Platform;
 }
 
 /**
@@ -714,6 +717,7 @@ export function createUnityBatchRunner(opts: UnityBatchRunnerOptions = {}): Unit
   const logPollMs = opts.logPollMs ?? 1_000;
   const killWorkers = opts.killImportWorkers ?? killImportWorkers;
   return async (projectPath, args, signal, hooks) => {
+    if ((opts.platform ?? process.platform) === "darwin") throw new Error(UNITY_ON_MAC_NOTE);
     let cmd = opts.unityCommand;
     if (!cmd) {
       const editor = await findUnityEditor(projectPath, opts.editorRoots ?? DEFAULT_EDITOR_ROOTS);
@@ -823,9 +827,10 @@ export async function exportUnityModels(
   projectPath: string,
   outDir: string,
   run: UnityBatchRun,
-  opts: { signal?: AbortSignal; isEditorOpen?: (projectPath: string) => boolean; only?: string } = {},
+  opts: { signal?: AbortSignal; isEditorOpen?: (projectPath: string) => boolean; only?: string; platform?: NodeJS.Platform } = {},
 ): Promise<ModelExportResult> {
   const logPath = join(projectPath, "Logs", `${LOG_PREFIX}asset-export.log`);
+  if ((opts.platform ?? process.platform) === "darwin") return { ok: false, count: 0, error: UNITY_ON_MAC_NOTE, logPath };
   const editorOpen = opts.isEditorOpen ?? realIsEditorOpen;
   // Never write the script into a project an editor has open (it would compile it into the user's session).
   if (editorOpen(projectPath)) return { ok: false, count: 0, error: `A Unity Editor has ${projectPath} open. Close it and export again.`, logPath };

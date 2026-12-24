@@ -30,6 +30,7 @@ const gitAt = (p: string): GitClient => git(p, { env: GIT_ENV });
 
 function service(over: Partial<NewProjectDeps> = {}) {
   return createNewProjectService({
+    platform: "win32",
     store,
     packs: [createUnityPack({ editorRoots: [] })],
     listEditors: async () => [EDITOR],

@@ -63,6 +63,7 @@ describe("live time limits", () => {
       setUnitySettings((k) => store.settings.get(k));
       // The same wiring as the app's unityPack: timeoutMs reads the live settings.
       const pack = createUnityPack({
+        platform: "win32",
         unityCommand: { path: process.execPath, prefixArgs: [fixture], env: { FAKE_UNITY_HANG: "1" } },
         gate: new UnityGate({ freeMemory: () => 64 * 1024 ** 3 }),
         gitDirs: [],
