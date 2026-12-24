@@ -5,6 +5,7 @@ import type { ClaudeInfo, SignInStatus } from "@shared/ipc";
 import { SetupChannels } from "@shared/setup";
 import { openStore } from "../store";
 import { fakeClaude, tempDir } from "../agents/testkit";
+import { installClaudeCommand } from "./fixes";
 import type { ClaudeCommand } from "../agents/exec";
 import { createOnboarding, registerOnboardingIpc, ONBOARDING_KEY, TEST_PROMPT, type OnboardingDeps } from "./index";
 
@@ -62,7 +63,7 @@ describe("agentChecks", () => {
     expect(checks.map((c) => c.id)).toEqual(["claude.installed", "claude.signedIn", "git.installed"]);
     const inst = byId(checks, "claude.installed");
     expect(inst.status).toBe("fail");
-    expect(inst.fix?.some((s) => s.command === "irm https://claude.ai/install.ps1 | iex")).toBe(true);
+    expect(inst.fix?.some((s) => s.command === installClaudeCommand(process.platform))).toBe(true);
     expect(inst.fix?.some((s) => s.url === "https://docs.claude.com/en/docs/claude-code/setup")).toBe(true);
     expect(byId(checks, "claude.signedIn").status).toBe("skipped");
     expect(signed).not.toHaveBeenCalled();
