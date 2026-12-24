@@ -3,7 +3,8 @@ import type { Project } from "@shared/ipc";
 import type { Tone } from "../lib/format";
 import { BrandMark, THEME_ICONS } from "./icons";
 import { ProjectSwitcher } from "./ProjectSwitcher";
-import { nextTheme, THEME_LABELS, useTheme } from "./theme";
+import { nextTheme, themeLabels, useTheme } from "./theme";
+import { usePlatform } from "../lib/platform";
 import { PlayLatestButton } from "../views/builds/PlayLatestButton";
 import { PRODUCT_NAME } from "@shared/wave14";
 
@@ -21,7 +22,8 @@ export interface TitleBarProps {
 
 export function TitleBar({ projects, current, onSwitchProject, onOpenFolder, opening, status, actions }: TitleBarProps): ReactElement {
   const { theme, cycleTheme } = useTheme();
-  const themeLabel = `Theme: ${THEME_LABELS[theme]}. Switch to ${THEME_LABELS[nextTheme(theme)]}`;
+  const labels = themeLabels(usePlatform());
+  const themeLabel = `Theme: ${labels[theme]}. Switch to ${labels[nextTheme(theme)]}`;
   return (
     <header className="titlebar">
       <div className="brand">

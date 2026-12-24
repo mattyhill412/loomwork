@@ -37,7 +37,7 @@ export function UpdateStatusChip(): ReactElement | null {
           <button type="button" className="sb-update-open" title={`${PRODUCT_NAME} ${state.latest} is available. Open Settings for details.`} onClick={openSettings}>
             {text}
           </button>
-          <button type="button" className="sb-update-act" title={download?.phase === "browser" && download.error ? download.error : `Download ${PRODUCT_NAME} ${state.latest}`} onClick={() => void startDownload()}>
+          <button type="button" className="sb-update-act" title={(download?.phase === "browser" || (download?.phase === "idle" && download.version === state.latest)) && download.error ? download.error : `Download ${PRODUCT_NAME} ${state.latest}`} onClick={() => void startDownload()}>
             Download
           </button>
         </>

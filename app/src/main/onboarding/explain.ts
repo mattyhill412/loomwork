@@ -1,7 +1,8 @@
 // Pure: turns what a failed `claude -p` run left behind (stderr, result text, exit) into plain English and a fix.
 import type { FixStep } from "@shared/setup";
-import { INSTALL_CLAUDE_FIX, NETWORK_FIX, RETRY_FIX, SIGN_IN_FIX, UPDATE_CLAUDE_FIX, USAGE_LIMIT_FIX } from "./fixes";
+import { installClaudeFix, networkFix, RETRY_FIX, signInFix, updateClaudeFix, USAGE_LIMIT_FIX } from "./fixes";
 import { PRODUCT_NAME } from "@shared/wave14";
+import { terminalName } from "@shared/wave16";
 
 export type AgentFailureKind = "not-found" | "not-signed-in" | "usage-limit" | "network" | "timeout" | "busy" | "outdated" | "unknown";
 
@@ -41,16 +42,16 @@ const MESSAGES: Record<AgentFailureKind, string> = {
   unknown: "The test didn't work.",
 };
 
-const FIXES: Record<AgentFailureKind, FixStep[]> = {
-  "not-found": INSTALL_CLAUDE_FIX,
-  "not-signed-in": SIGN_IN_FIX,
+const fixesFor = (platform: string): Record<AgentFailureKind, FixStep[]> => ({
+  "not-found": installClaudeFix(platform),
+  "not-signed-in": signInFix(platform),
   "usage-limit": USAGE_LIMIT_FIX,
   busy: RETRY_FIX,
-  network: NETWORK_FIX,
-  timeout: [...NETWORK_FIX.slice(0, 1), ...RETRY_FIX],
-  outdated: UPDATE_CLAUDE_FIX,
-  unknown: [{ text: "Open PowerShell, run claude and check that it works there, then try again." }, ...RETRY_FIX],
-};
+  network: networkFix(platform),
+  timeout: [...networkFix(platform).slice(0, 1), ...RETRY_FIX],
+  outdated: updateClaudeFix(platform),
+  unknown: [{ text: `Open ${terminalName(platform)}, run claude and check that it works there, then try again.` }, ...RETRY_FIX],
+});
 
 /** The last few meaningful lines, for the "unknown" case. Never more than 300 characters. */
 function tail(text: string): string {
@@ -62,8 +63,9 @@ function tail(text: string): string {
   return out.length > 300 ? out.slice(0, 297) + "..." : out;
 }
 
-export function explainAgentFailure(input: AgentFailureInput): AgentFailure {
-  const make = (kind: AgentFailureKind, message = MESSAGES[kind]): AgentFailure => ({ kind, message, fix: FIXES[kind] });
+export function explainAgentFailure(input: AgentFailureInput, platform: string = process.platform): AgentFailure {
+  const fixes = fixesFor(platform);
+  const make = (kind: AgentFailureKind, message = MESSAGES[kind]): AgentFailure => ({ kind, message, fix: fixes[kind] });
   if (input.spawnError && /ENOENT|not found|cannot find/i.test(input.spawnError)) return make("not-found");
   const text = [input.result ?? "", input.stderr ?? "", input.spawnError ?? ""].join("\n");
   for (const r of RULES) if (r.test.test(text)) return make(r.kind);

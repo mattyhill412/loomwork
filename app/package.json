@@ -15,6 +15,7 @@
     "test": "vitest run",
     "smoke": "electron-vite build && node -e \"process.env.LOOMWORK_SMOKE='1';const d=require('fs').mkdtempSync(require('path').join(require('os').tmpdir(),'gl-smoke-'));const r=require('child_process').spawnSync(require('electron'),['.','--user-data-dir='+d],{stdio:'inherit'}).status;require('fs').rmSync(d,{recursive:true,force:true});r&&process.exit(1)\"",
     "dist": "electron-vite build && electron-builder --win",
+    "dist:mac": "electron-vite build && electron-builder --mac",
     "icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {

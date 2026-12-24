@@ -16,3 +16,11 @@ export const MAC_ASSET_PATTERN = "Loomwork-*-mac-arm64.dmg";
 // ---------- mac-core ----------
 
 // ---------- mac-ship ----------
+/** What the text calls the user's machine: "this PC" / "this Mac". */
+export const deviceName = (platform: string): string => (desktopOs(platform) === "mac" ? "Mac" : "PC");
+/** The Install confirmation on a Mac: nothing is replaced automatically, the user drags the new app over the old one. */
+export const UPDATE_INSTALL_MAC_NOTE = "This opens the download. Then quit Loomwork and drag the new one to Applications, replacing the old one. Your projects and settings are kept.";
+/** Shown once the downloaded .dmg is open. */
+export const UPDATE_OPENED_MAC_NOTE = "The download is open. Quit Loomwork, then drag the new one to Applications.";
+/** A release that has no .dmg (yet). Not a failure. */
+export const noMacDownload = (version: string): string => `There's no Mac download for ${version} yet.`;

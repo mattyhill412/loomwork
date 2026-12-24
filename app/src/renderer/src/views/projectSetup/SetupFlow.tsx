@@ -11,6 +11,9 @@ import { CheckList, FixSteps } from "./CheckList";
 import { TestPanel } from "./TestPanel";
 import { GithubRepoCard } from "./GithubRepo"; // github-repo-share
 import { PRODUCT_NAME } from "@shared/wave14";
+import { desktopOs, terminalName } from "@shared/wave16";
+import { usePlatform } from "../../lib/platform";
+import { UnityOnMacNote } from "../../shell/UnityOnMacNote";
 
 type Step = "detect" | "engine" | "agent" | "bridge" | "vc" | "instructions" | "test";
 
@@ -103,6 +106,7 @@ export function SetupFlow({ project, initialAnswers, onDone, onAskedForHelp, tit
     }
   };
 
+  const platform = usePlatform();
   const a = answers;
   const set = (patch: Partial<ProjectSetupAnswers>): void => setAnswers((x) => ({ ...(x ?? prefillAnswers(checks ?? [])), ...patch }));
   const unity = a?.engine === "unity";
@@ -147,6 +151,7 @@ export function SetupFlow({ project, initialAnswers, onDone, onAskedForHelp, tit
         {!SUPPORTED_ENGINES.includes(a.engine) && (
           <p className="hint">{PRODUCT_NAME} doesn't support {a.engine === "other" ? "this engine" : ENGINE_LABEL[a.engine]} yet, sorry. You can still carry on: your Claude works on the code and {PRODUCT_NAME} takes care of branches and merges with git.</p>
         )}
+        {unity && desktopOs(platform) === "mac" ? <UnityOnMacNote /> : null}
       </>
     );
   } else if (step === "agent" && a) {
@@ -199,7 +204,7 @@ export function SetupFlow({ project, initialAnswers, onDone, onAskedForHelp, tit
           </p>
         ) : (
           <>
-            <p>Here's what's still missing. Copy each command into PowerShell, then click Check again.</p>
+            <p>Here's what's still missing. Copy each command into {terminalName(platform)}, then click Check again.</p>
             <FixSteps steps={steps} />
           </>
         )}

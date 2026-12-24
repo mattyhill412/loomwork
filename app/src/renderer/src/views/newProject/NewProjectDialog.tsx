@@ -13,6 +13,8 @@ import {
   type NewProjectTemplate,
 } from "@shared/wave12";
 import { plainError } from "../../lib/format";
+import { useIsMac } from "../../lib/platform";
+import { UnityOnMacNote } from "../../shell/UnityOnMacNote";
 import { Modal } from "../../shell/Modal";
 
 export interface NewProjectDialogProps {
@@ -150,8 +152,9 @@ export function NewProjectDialog({ onClose, onOpenProject }: NewProjectDialogPro
   }, [name, location]);
 
   const problems = validateNewProject({ name, location, editorVersion: editor });
+  const unityOnMac = useIsMac() && engine === "unity";
   const noEditors = options !== null && options.editors.length === 0;
-  const canSubmit = options !== null && !noEditors && !submitting && check?.ok !== false;
+  const canSubmit = options !== null && !unityOnMac && !noEditors && !submitting && check?.ok !== false;
 
   const pick = async (): Promise<void> => {
     try {
@@ -345,7 +348,9 @@ export function NewProjectDialog({ onClose, onOpenProject }: NewProjectDialogPro
               </select>
             </label>
 
-            {noEditors ? (
+            {unityOnMac ? (
+              <UnityOnMacNote />
+            ) : noEditors ? (
               <div className="np-field">
                 <span>Unity version</span>
                 <p className="error" role="alert">
@@ -368,7 +373,7 @@ export function NewProjectDialog({ onClose, onOpenProject }: NewProjectDialogPro
               </label>
             )}
 
-            {!noEditors ? (
+            {!noEditors && !unityOnMac ? (
               <label className="np-field">
                 <span>Template</span>
                 <select value={template ?? ""} onChange={(e) => setTemplate(e.target.value || null)} disabled={!templates.length}>

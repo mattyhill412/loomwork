@@ -17,6 +17,7 @@ import {
 import { readText, resolveCodePath } from "./file";
 import { walkCode } from "./tree";
 import { PRODUCT_NAME } from "@shared/wave14";
+import { terminalName } from "@shared/wave16";
 
 export interface CodeServiceDeps {
   getProject(id: string): { path: string } | null | undefined;
@@ -36,12 +37,12 @@ export interface CodeService extends CodeApi {
 }
 
 /** A failed explain run, in plain English. */
-export function explainErrorMessage(input: { stderr: string; result?: string; exitCode: number | null; spawnError?: string }): string {
-  const f = explainAgentFailure(input);
-  if (f.kind === "not-signed-in") return "Your Claude isn't signed in. Open PowerShell, run claude and sign in, then try Explain again.";
+export function explainErrorMessage(input: { stderr: string; result?: string; exitCode: number | null; spawnError?: string }, platform: string = process.platform): string {
+  const f = explainAgentFailure(input, platform);
+  if (f.kind === "not-signed-in") return `Your Claude isn't signed in. Open ${terminalName(platform)}, run claude and sign in, then try Explain again.`;
   if (f.kind === "not-found") return `${PRODUCT_NAME} couldn't start Claude Code. Check that it's installed, then try again.`;
   if (f.kind === "network") return "Your Claude couldn't reach the internet. Check your connection, then try again.";
-  if (f.kind === "outdated") return "Your Claude Code may be out of date. Run claude update in PowerShell, then try again.";
+  if (f.kind === "outdated") return `Your Claude Code may be out of date. Run claude update in ${terminalName(platform)}, then try again.`;
   if (f.kind === "unknown") return "Your Claude couldn't explain this file. Try again in a moment.";
   return f.message;
 }

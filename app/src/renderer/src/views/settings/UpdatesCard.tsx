@@ -7,24 +7,28 @@ import { DownloadingLine, formatMb, InstallConfirm } from "./InstallUpdate";
 import { formatChecked, useUpdates } from "./useUpdates";
 import { UPDATES_REPO_URL } from "@shared/wave9"; // github-repo-share
 import { PRODUCT_NAME } from "@shared/wave14";
+import { useIsMac } from "../../lib/platform";
 
 /** github-repo-share: owner/repo of the repo Greenlight updates come from. */
 export const UPDATE_REPO_SLUG = /github\.com\/([^/]+\/[^/]+?)(?:\.git)?$/.exec(UPDATES_REPO_URL)?.[1] ?? UPDATES_REPO_URL;
 
 export function UpdatesCard(): ReactElement {
   const { state, check, openRelease, download, startDownload, showDownloaded } = useUpdates();
+  const mac = useIsMac();
   const [later, setLater] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const latest = state?.latest ? state.latest : state?.error ? "Unknown" : state?.checkedAt ? "No releases yet" : "Not checked yet";
   const canUpdate = !!state?.available && !state.error;
   const phase = canUpdate ? (download?.phase ?? "idle") : "idle";
   const downloaded = phase === "downloaded" && download?.version === state?.latest;
+  // Idle with a note: this release has no Mac download (yet). Not a failure.
+  const note = phase === "failed" || phase === "browser" || (phase === "idle" && canUpdate && download?.version === state?.latest) ? download?.error : null;
   return (
     <div className="card" aria-labelledby="updates-card-title" data-testid="updates-card">
       <h3 id="updates-card-title">Updates</h3>
       {canUpdate ? (
         <p data-testid="updates-available">
-          <strong>{PRODUCT_NAME} {state?.latest} is available.</strong> Download the installer and run it as usual. Your projects and settings carry over.
+          <strong>{PRODUCT_NAME} {state?.latest} is available.</strong> {mac ? "Download it, then drag it to Applications." : "Download the installer and run it as usual."} Your projects and settings carry over.
         </p>
       ) : null}
       <dl>
@@ -51,9 +55,9 @@ export function UpdatesCard(): ReactElement {
           {later ? <span className="muted small"> Install it whenever you're ready.</span> : null}
         </p>
       ) : null}
-      {(phase === "failed" || phase === "browser") && download?.error ? (
+      {note ? (
         <p className="muted small" role="status" data-testid="updates-download-note">
-          {download.error}
+          {note}
         </p>
       ) : null}
       <div className="updates-actions">

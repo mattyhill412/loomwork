@@ -2,6 +2,7 @@
 import { useEffect, useState, type ReactElement } from "react";
 import { LIGHTER_LIMITS, crashBannerSentence, type CrashSummary } from "@shared/wave13";
 import { plainError } from "../../lib/format";
+import { useIsMac } from "../../lib/platform";
 
 interface Change {
   label: string;
@@ -12,6 +13,7 @@ interface Change {
 const onOff = (b: boolean): string => (b ? "on" : "off");
 
 export function CrashBanner(): ReactElement | null {
+  const mac = useIsMac(); // read from the Windows System log
   const [summary, setSummary] = useState<CrashSummary | null>(null);
   const [changes, setChanges] = useState<Change[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -28,7 +30,7 @@ export function CrashBanner(): ReactElement | null {
     };
   }, []);
 
-  if (!summary?.showBanner) return null;
+  if (mac || !summary?.showBanner) return null;
 
   const run = async (fn: () => Promise<void>): Promise<void> => {
     setBusy(true);

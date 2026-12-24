@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useState, type ReactElement } from "react";
 import type { GithubStatus } from "@shared/wave12";
 import { PRODUCT_NAME } from "@shared/wave14";
+import { useIsMac } from "../../lib/platform";
 
 type Loaded = { state: "loading" } | { state: "ok"; value: GithubStatus } | { state: "error" };
 
 export const GH_LOGIN_COMMAND = "gh auth login";
 export const GH_INSTALL_COMMAND = "winget install --id GitHub.cli";
+export const GH_INSTALL_COMMAND_MAC = "brew install gh";
 
 export function CopyCommand({ text }: { text: string }): ReactElement {
   const [copied, setCopied] = useState(false);
@@ -32,6 +34,8 @@ export function CopyCommand({ text }: { text: string }): ReactElement {
 }
 
 export function GithubCard(): ReactElement {
+  const mac = useIsMac();
+  const installCommand = mac ? GH_INSTALL_COMMAND_MAC : GH_INSTALL_COMMAND;
   const [st, setSt] = useState<Loaded>({ state: "loading" });
   const [round, setRound] = useState(0);
   const refresh = useCallback(() => setRound((r) => r + 1), []);
@@ -78,9 +82,9 @@ export function GithubCard(): ReactElement {
       </dl>
       {v && !v.installed ? (
         <div className="hint" data-testid="github-hint">
-          <p>Install the GitHub CLI, then press Check again. In a terminal, run:</p>
+          <p>Install the GitHub CLI, then press Check again. {mac ? "If you use Homebrew, run this in Terminal:" : "In a terminal, run:"}</p>
           <p>
-            <span className="mono">{GH_INSTALL_COMMAND}</span> <CopyCommand text={GH_INSTALL_COMMAND} />
+            <span className="mono">{installCommand}</span> <CopyCommand text={installCommand} />
           </p>
           <p>
             Or download it from{" "}

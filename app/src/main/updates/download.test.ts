@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { UPDATE_MIN_BYTES, UPDATE_NEEDS_GH, UpdateDownloadChannels, type UpdateDownloadState } from "@shared/wave12";
 import { UPDATES_REPO_URL } from "@shared/wave9";
+import { MAC_ASSET_PATTERN, noMacDownload } from "@shared/wave16";
 import { checkInstaller, createUpdateDownloader, DOWNLOAD_ERRORS, ghDownloadArgs, installerMatches, type LatestInfo, type UpdateDownloaderDeps } from "./download";
 import { countRunningWorkers, registerUpdateDownloadIpc } from "./ipc";
 import { fakeGh } from "./testkit";
@@ -35,6 +36,8 @@ function setup(ghEnv: Record<string, string> | null, over: Partial<UpdateDownloa
     showItem: vi.fn(),
     spawnDetached: vi.fn(),
     quit: vi.fn(),
+    platform: "win32",
+    openPath: vi.fn(async () => ""),
     runningWorkers: () => 0,
     emit: (s: UpdateDownloadState) => void emitted.push(s),
     now: () => new Date("2026-11-22T12:00:00Z"),
@@ -226,6 +229,65 @@ describe("install", () => {
     await svc.download();
     svc.showDownloaded();
     expect(d.showItem).toHaveBeenCalledWith(join(dir, NAME));
+  });
+});
+
+describe("on a Mac", () => {
+  const DMG = "Loomwork-0.9.5-mac-arm64.dmg";
+  const both = { FAKE_GH_ASSET: `${NAME},${DMG}`, FAKE_GH_SIZE: String(BIG) };
+  const darwin = { platform: "darwin" };
+
+  it("matches the .dmg by version, and each platform ignores the other's file", () => {
+    expect(installerMatches(DMG, "0.9.5", "darwin")).toBe(true);
+    expect(installerMatches(DMG, "0.9.6", "darwin")).toBe(false);
+    expect(installerMatches("Loomwork-0.9.5-mac-x64.dmg", "0.9.5", "darwin")).toBe(false);
+    expect(installerMatches(NAME, "0.9.5", "darwin")).toBe(false);
+    expect(installerMatches(DMG, "0.9.5", "win32")).toBe(false);
+  });
+
+  it("downloads only the .dmg on a Mac and only the .exe on Windows", async () => {
+    const m = setup(both, darwin);
+    expect(await m.svc.download()).toMatchObject({ phase: "downloaded", file: join(m.dir, DMG) });
+    expect(m.calls().filter((c) => c[0] === "release").map((c) => c[c.indexOf("-p") + 1])).toEqual([MAC_ASSET_PATTERN]);
+    expect(existsSync(join(m.dir, NAME))).toBe(false);
+    const w = setup(both);
+    expect(await w.svc.download()).toMatchObject({ phase: "downloaded", file: join(w.dir, NAME) });
+    expect(existsSync(join(w.dir, DMG))).toBe(false);
+  });
+
+  it("Windows never picks a .dmg, even when it's the only file", async () => {
+    expect(await setup({ ...both, FAKE_GH_ASSET: DMG }).svc.download()).toMatchObject({ phase: "failed", error: DOWNLOAD_ERRORS.noAsset });
+  });
+
+  it("a release without a .dmg says so without failing, until a newer release is out", async () => {
+    let l = latest();
+    const { svc, emitted } = setup(good, { ...darwin, latest: () => l });
+    expect(await svc.download()).toMatchObject({ phase: "idle", version: "0.9.5", error: noMacDownload("0.9.5") });
+    expect(emitted.map((e) => e.phase)).toEqual(["downloading", "idle"]);
+    expect(svc.state().error).toBe(noMacDownload("0.9.5"));
+    l = latest({ latest: "0.9.6", latestTag: "v0.9.6" });
+    expect(svc.state().error).toBeNull();
+  });
+
+  it("checks the size and the version, and a real failure still says it failed", async () => {
+    expect(await setup({ ...both, FAKE_GH_SIZE: "1000" }, darwin).svc.download()).toMatchObject({ phase: "failed", error: DOWNLOAD_ERRORS.tooSmall(0) });
+    expect(await setup({ ...both, FAKE_GH_ASSET: "Loomwork-0.9.4-mac-arm64.dmg" }, darwin).svc.download()).toMatchObject({ phase: "failed", error: DOWNLOAD_ERRORS.wrongName("0.9.5") });
+    expect(await setup({ FAKE_GH_EXIT: "1" }, darwin).svc.download()).toMatchObject({ phase: "failed", error: DOWNLOAD_ERRORS.failed });
+  });
+
+  it("Install opens the .dmg; it never runs it and never quits", async () => {
+    const { svc, d, dir } = setup(both, darwin);
+    await svc.download();
+    await svc.install();
+    expect(d.openPath).toHaveBeenCalledWith(join(dir, DMG));
+    expect(d.spawnDetached).not.toHaveBeenCalled();
+    expect(d.quit).not.toHaveBeenCalled();
+  });
+
+  it("says why when the .dmg can't be opened", async () => {
+    const { svc } = setup(both, { ...darwin, openPath: async () => "No application" });
+    await svc.download();
+    await expect(svc.install()).rejects.toThrow("Couldn't open the download. No application");
   });
 });
 

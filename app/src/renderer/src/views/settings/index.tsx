@@ -1,16 +1,19 @@
 import { useEffect, useState, type ReactElement } from "react";
 import type { AppInfo } from "@shared/ipc";
-import { THEME_CHOICES, THEME_LABELS, useTheme, type ThemeChoice } from "../../shell/theme";
+import { THEME_CHOICES, themeLabels, useTheme, type ThemeChoice } from "../../shell/theme";
 import { ClaudeCard } from "./ClaudeCard";
 import { WorkerFolderCard } from "./WorkerFolderCard";
 import { TestingCard } from "./TestingCard"; // test-speed
 import { WorkersCard } from "./WorkersCard"; // resume-workers
 import { CrashHistoryLine } from "./CrashHistoryLine"; // crash-history
 import { PageHeader } from "../../shell/PageHeader";
+import { usePlatform } from "../../lib/platform";
+import { desktopOs } from "@shared/wave16";
 import "./settings.css";
 
 export default function SettingsView(): ReactElement {
   const { theme, setTheme } = useTheme();
+  const platform = usePlatform();
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [infoError, setInfoError] = useState(false);
 
@@ -40,12 +43,12 @@ export default function SettingsView(): ReactElement {
         <GithubCard /> {/* github-connect */}
         <div className="setting">
           <h3>Theme</h3>
-          <p>Light, dark, or match the Windows setting.</p>
+          <p>Light, dark, or match the {desktopOs(platform) === "mac" ? "macOS" : "Windows"} setting.</p>
           <div className="ctl">
             <select aria-label="Theme" value={theme} onChange={(e) => setTheme(e.target.value as ThemeChoice)}>
               {THEME_CHOICES.map((c) => (
                 <option key={c} value={c}>
-                  {THEME_LABELS[c]}
+                  {themeLabels(platform)[c]}
                 </option>
               ))}
             </select>

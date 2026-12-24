@@ -43,6 +43,61 @@ jobs:
       - run: npm run smoke
         if: ${{ !cancelled() }}
 
+  # The experimental Mac app: builds the .dmg, then checks the result by mounting it and running the app inside.
+  # Nothing on the Windows side needs this job, so a Mac failure never blocks or changes the Windows release.
+  mac-dmg:
+    if: github.event_name == 'push'
+    needs: check-mac
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run dist:mac
+      - name: Mount the dmg and check the signature and architecture
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          mnt="$RUNNER_TEMP/loomwork-dmg"
+          mkdir -p "$mnt"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "dist/Loomwork-$version-mac-arm64.dmg"
+          echo "MNT=$mnt" >> "$GITHUB_ENV"
+          codesign --verify --deep --strict --verbose=2 "$mnt/Loomwork.app"
+          codesign -dv "$mnt/Loomwork.app" 2>&1 | tee "$RUNNER_TEMP/signature.txt"
+          grep -q "Signature=adhoc" "$RUNNER_TEMP/signature.txt"
+          echo "Minimum macOS: $(plutil -extract LSMinimumSystemVersion raw "$mnt/Loomwork.app/Contents/Info.plist")"
+          archs="$(lipo -archs "$mnt/Loomwork.app/Contents/MacOS/Loomwork")"
+          if [ "$archs" != "arm64" ]; then
+            echo "::error::Expected an arm64 app, got '$archs'."
+            exit 1
+          fi
+      - name: Run the packaged app in smoke mode
+        timeout-minutes: 3
+        env:
+          LOOMWORK_SMOKE: "1"
+        run: |
+          profile="$(mktemp -d)"
+          "$MNT/Loomwork.app/Contents/MacOS/Loomwork" "--user-data-dir=$profile" | tee "$RUNNER_TEMP/smoke.txt"
+          grep -q '^SMOKE "' "$RUNNER_TEMP/smoke.txt"
+      - name: Unmount
+        if: ${{ always() && env.MNT != '' }}
+        run: hdiutil detach "$MNT" || hdiutil detach -force "$MNT" || true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: loomwork-mac-dmg
+          path: app/dist/Loomwork-*-mac-arm64.dmg
+          if-no-files-found: error
+
   # Release: on a push to a version branch (vX.Y.Z or vX.Y.Z + one letter), build the Windows installer and attach it
   # to a GitHub Release with a tag of the same name. Runs only after `check` passes.
   # Rule: the branch name without "v" and without a trailing letter must equal app/package.json's version
@@ -118,4 +173,40 @@ jobs:
             if [ "$PRERELEASE" = "true" ]; then pre=(--prerelease); fi
             gh release create "$TAG" "${files[@]}" --verify-tag --title "$TAG" "${pre[@]}" \
               --notes "Loomwork $TAG for Windows (64-bit). Download Loomwork-Setup-$VERSION.exe and run it. See docs/INSTALL.md."
+          fi
+
+  # Adds the Mac .dmg to the release the `release` job made, and only then mentions it in the notes.
+  release-mac:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/v')
+    needs: [release, mac-dmg]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: release-mac-${{ github.ref_name }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: loomwork-mac-dmg
+          path: dmg
+      - name: Attach the dmg and mention it in the notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # The branch was pushed again meanwhile: that run attaches its own dmg.
+          tagged="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha)"
+          if [ "$tagged" != "$GITHUB_SHA" ]; then
+            echo "::notice::$TAG has moved to $tagged, so this dmg isn't attached."
+            exit 0
+          fi
+          files=(dmg/Loomwork-*-mac-arm64.dmg)
+          gh release upload "$TAG" "${files[0]}" --clobber
+          gh release view "$TAG" --json body --jq .body > notes.md
+          if ! grep -q "Experimental Mac build" notes.md; then
+            printf '\n\nExperimental Mac build (Apple Silicon, no Unity projects yet): %s. It is not notarized by Apple, so read the Mac section of docs/INSTALL.md before you open it.\n' "$(basename "${files[0]}")" >> notes.md
+            gh release edit "$TAG" --notes-file notes.md
           fi

@@ -96,6 +96,9 @@ export function registerAppUpdateDownload(
     openExternal: (url: string) => Promise<void>;
     showItem: (path: string) => void;
     quit: () => void;
+    platform?: string;
+    /** Opens the downloaded .dmg on a Mac. Default: Electron's shell.openPath. */
+    openPath?: (path: string) => Promise<string>;
     registry: { list(): Array<{ id: string; status: string }> };
     env?: NodeJS.ProcessEnv;
   },
@@ -109,6 +112,8 @@ export function registerAppUpdateDownload(
     openExternal: opts.openExternal,
     showItem: opts.showItem,
     quit: opts.quit,
+    platform: opts.platform ?? process.platform,
+    openPath: opts.openPath ?? (async (p) => (await import("electron")).shell.openPath(p)),
     runningWorkers: () => countRunningWorkers(opts.registry),
     enabled: env["GREENLIGHT_SMOKE"] !== "1",
     emit: (s) => {

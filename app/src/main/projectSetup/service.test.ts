@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CHECK } from "@shared/projectSetup";
 import type { SetupCheck } from "@shared/setup";
+import { UNITY_ON_MAC_NOTE } from "@shared/wave16";
 import { fakeClaude } from "../agents/testkit";
 import { git } from "../git";
 import { MEMORY, openStore, type Store } from "../store";
@@ -52,6 +53,7 @@ function deps(over: Partial<ProjectSetupDeps> = {}): ProjectSetupDeps {
     claude: async () => fakeClaude({ FAKE_CLAUDE_STDOUT: JSON.stringify({ type: "result", is_error: false, result: "Loomwork connected", total_cost_usd: 0.0012 }) }),
     worktreeRoot: join(root, "worktrees"),
     freeBytes: async () => 100 * 1024 ** 3,
+    platform: "win32",
     ...over,
   };
 }
@@ -96,6 +98,17 @@ describe("projectDetect", () => {
 
     const noGit = byId(await createProjectSetup(deps({ git: () => ({ exec: () => Promise.reject(new Error("ENOENT")) }) })).projectDetect(id));
     expect(noGit.get(CHECK.gitInstalled)?.status).toBe("fail");
+  });
+
+  it("on a Mac: Mac steps, and a calm note instead of a missing Unity editor", async () => {
+    const mac = byId(await createProjectSetup(deps({ platform: "darwin", findClaude: async () => ({ found: false, searched: [] }) })).projectDetect(id));
+    expect(mac.get(CHECK.unityEditor)).toMatchObject({ status: "skipped", detail: UNITY_ON_MAC_NOTE });
+    expect(mac.get(CHECK.agentInstalled)?.fix?.[0]).toEqual({ text: "Install Claude Code in Terminal:", command: "curl -fsSL https://claude.ai/install.sh | bash" });
+    expect(mac.get(CHECK.gitRepo)?.fix?.[0]?.text).toBe("Open Terminal in the project folder and run:");
+    const git = () => ({ exec: () => Promise.reject(new Error("ENOENT")) });
+    const noGit = async (platform: string) => byId(await createProjectSetup(deps({ platform, git })).projectDetect(id)).get(CHECK.gitInstalled)?.fix?.map((f) => f.command ?? f.url);
+    expect(await noGit("darwin")).toEqual(["xcode-select --install"]);
+    expect(await noGit("win32")).toEqual(["https://git-scm.com/download/win", "winget install --id Git.Git -e"]);
   });
 
   it("dev branch present; identity missing", async () => {

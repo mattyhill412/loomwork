@@ -17,6 +17,7 @@ export {
   ThemeContext,
   THEME_CHOICES,
   THEME_LABELS,
+  themeLabels,
   type ThemeChoice,
   type ThemeState,
 } from "./theme";

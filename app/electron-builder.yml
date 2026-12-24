@@ -1,4 +1,5 @@
 # Windows installer for Loomwork (formerly Greenlight Studio). Build with `npm run dist` (electron-vite build, then electron-builder).
+# Experimental Mac .dmg (Apple Silicon): `npm run dist:mac`, on a Mac.
 # Keep this appId: it is what 0.9.5 (Greenlight Studio) installed under, so the Loomwork installer upgrades that
 # install in place (same uninstall entry) instead of adding a second app. See build/installer.nsh.
 appId: studio.greenlight.app
@@ -41,4 +42,18 @@ nsis:
   artifactName: Loomwork-Setup-${version}.${ext}
   # Keep %APPDATA%\Loomwork (projects, waves, settings) when uninstalling.
   deleteAppDataOnUninstall: false
+mac:
+  target:
+    - target: dmg
+      arch: [arm64]
+  # 1024 px; electron-builder makes the .icns from it.
+  icon: build/icon.png
+  category: public.app-category.developer-tools
+  # The updater looks for this name (MAC_ASSET_PATTERN in src/shared/wave16.ts).
+  artifactName: Loomwork-${version}-mac-${arch}.${ext}
+  # No Apple certificate: "-" signs ad hoc, because Apple Silicon won't run unsigned code. The hardened runtime must stay
+  # off with it: its library validation would refuse to load Electron's own framework.
+  identity: "-"
+  hardenedRuntime: false
+  notarize: false
 publish: null

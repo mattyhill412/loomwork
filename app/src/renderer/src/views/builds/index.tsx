@@ -4,6 +4,8 @@ import { TestTimes } from "../testing/TestTimes"; // test-timings
 import { useEffect, useState, type ReactElement } from "react";
 import type { BuildInfo } from "@shared/release";
 import { plainError } from "../../lib/format";
+import { useIsMac } from "../../lib/platform";
+import { UnityOnMacNote } from "../../shell/UnityOnMacNote";
 import { Modal } from "../../shell/Modal";
 import { useProjects } from "../../state/projects";
 import { formatElapsed, formatSize, formatWhen, isActive, STAGE_TEXT, STATUS_CHIP, testsText } from "./format";
@@ -16,6 +18,7 @@ import { PRODUCT_NAME } from "@shared/wave14";
 
 export default function BuildsView(): ReactElement {
   const { current } = useProjects();
+  const mac = useIsMac();
   const { builds, error, upsert } = useBuilds(current?.id ?? null);
   const [runTests, setRunTests] = useState(true);
   const [starting, setStarting] = useState(false);
@@ -30,6 +33,7 @@ export default function BuildsView(): ReactElement {
   }, [running]);
 
   if (!current) return <section className="view pad" />;
+  const unityOnMac = mac && current.engine === "unity";
 
   const act = async (fn: () => Promise<unknown>): Promise<void> => {
     setActionError(null);
@@ -52,9 +56,9 @@ export default function BuildsView(): ReactElement {
         eyebrow="Builds and play-tests"
         title="Playable builds"
         titleId="view-title-builds"
-        subtitle={`${PRODUCT_NAME} builds the Windows game from dev, away from your open Unity Editor.`}
+        subtitle={mac ? "Playable copies of your game, built from dev." : `${PRODUCT_NAME} builds the Windows game from dev, away from your open Unity Editor.`}
         actions={
-          <>
+          unityOnMac ? null : <>
             <label className="build-tests-toggle">
               <input type="checkbox" checked={runTests} onChange={(e) => setRunTests(e.target.checked)} />
               Run tests first
@@ -65,6 +69,7 @@ export default function BuildsView(): ReactElement {
           </>
         }
       />
+      {unityOnMac ? <UnityOnMacNote /> : null}
       <SafetyNet projectId={current.id} />
       <TestsCard projectId={current.id} />
       <TestTimes projectId={current.id} />
@@ -84,11 +89,11 @@ export default function BuildsView(): ReactElement {
         <div className="empty">
           {VIEW_ICONS.builds}
           <b className="empty-title">No builds yet</b>
-          <span>Press Build now to make a playable copy of your game.</span>
+          {unityOnMac ? null : <span>Press Build now to make a playable copy of your game.</span>}
         </div>
       ) : (
         <div className="builds" data-testid="builds-list">
-          {builds?.map((b, i) => <BuildCard key={b.id} build={b} latest={i === 0} now={now} act={act} />)}
+          {builds?.map((b, i) => <BuildCard key={b.id} build={b} latest={i === 0} now={now} act={act} mac={mac} />)}
         </div>
       )}
     </section>
@@ -100,11 +105,14 @@ function BuildCard({
   latest,
   now,
   act,
+  mac,
 }: {
   build: BuildInfo;
   latest: boolean;
   now: number;
   act: (fn: () => Promise<unknown>) => Promise<void>;
+  /** The builds are Windows games: no Play or screenshots on a Mac. */
+  mac: boolean;
 }): ReactElement {
   const chip = STATUS_CHIP[b.status];
   const size = formatSize(b.sizeBytes);
@@ -149,7 +157,7 @@ function BuildCard({
         ) : null}
       </div>
       <div className="build-actions">
-        {b.status === "ok" ? (
+        {b.status === "ok" && !mac ? (
           <button type="button" className="btn primary" disabled={!api.buildsPlay} onClick={() => void act(() => api.buildsPlay!(b.id))}>
             <PlayIcon />
             Play
@@ -171,7 +179,7 @@ function BuildCard({
           </button>
         ) : null}
       </div>
-      {b.screenshots.length ? <Shots build={b} /> : null}
+      {b.screenshots.length && !mac ? <Shots build={b} /> : null}
     </article>
   );
 }

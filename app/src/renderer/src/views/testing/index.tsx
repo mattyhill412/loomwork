@@ -15,6 +15,8 @@ import {
   type TestSafetyNet,
 } from "@shared/wave9";
 import { plainError } from "../../lib/format";
+import { useIsMac } from "../../lib/platform";
+import { UnityOnMacNote } from "../../shell/UnityOnMacNote";
 import { isRunAllRunning, RunAllProgressView, useRunAllProgress } from "./RunAllProgress"; // run-all-progress
 
 const api = () => (typeof window !== "undefined" ? window.greenlight : undefined);
@@ -103,6 +105,7 @@ export function LevelBadge({ run }: { run: Pick<TestRunRecord, "level" | "reused
 
 /** "3 merges since dev last passed every test" with a Run all tests on dev button. Nothing when dev is covered. */
 export function SafetyNet({ projectId }: { projectId: string | null | undefined }): ReactElement | null {
+  const mac = useIsMac();
   const [net, setNet] = useState<TestSafetyNet | null>(null);
   const [starting, setRunning] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -142,11 +145,15 @@ export function SafetyNet({ projectId }: { projectId: string | null | undefined 
         <>
           <b>{sentence}</b>
           <p className="small">Some merges used lighter testing, so a bug could be hiding in dev. You can still release; this is only a warning.</p>
-          <div className="worker-actions">
-            <button type="button" className="btn small" disabled={running} onClick={() => void runAll()}>
-              {running ? "Running all tests…" : "Run all tests on dev"}
-            </button>
-          </div>
+          {mac ? (
+            <UnityOnMacNote />
+          ) : (
+            <div className="worker-actions">
+              <button type="button" className="btn small" disabled={running} onClick={() => void runAll()}>
+                {running ? "Running all tests…" : "Run all tests on dev"}
+              </button>
+            </div>
+          )}
         </>
       ) : null}
       {progress ? <RunAllProgressView progress={progress} /> : null}
@@ -181,6 +188,7 @@ function DurationLine({ runs }: { runs: TestCreep["runs"] }): ReactElement {
 
 /** The Tests card: suite time creep, latest per-mode times, and the 10 slowest tests from the last full run. */
 export function TestsCard({ projectId }: { projectId: string | null | undefined }): ReactElement | null {
+  const mac = useIsMac();
   const [creep, setCreep] = useState<TestCreep | null>(null);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -209,7 +217,7 @@ export function TestsCard({ projectId }: { projectId: string | null | undefined 
         {last ? <span className="muted small">Last full run: {mins(last.durationMs)}</span> : null}
       </div>
       {!creep || !creep.runs.length ? (
-        <p className="muted">No full test runs yet. Merge with Full testing, or run all tests on dev, to see how long the suite takes.</p>
+        <p className="muted">{mac ? "No full test runs yet." : "No full test runs yet. Merge with Full testing, or run all tests on dev, to see how long the suite takes."}</p>
       ) : (
         <>
           <DurationLine runs={creep.runs} />
