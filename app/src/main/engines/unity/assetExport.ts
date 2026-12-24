@@ -11,6 +11,7 @@ import { isEditorOpen as realIsEditorOpen } from "./lock";
 import { UNITY_ON_MAC_NOTE } from "@shared/wave16";
 import type { ModelExportFailure } from "@shared/wave17";
 import { LEGACY_EDITOR_SCRIPTS, LOG_PREFIX, removeLeftoverScript } from "./leftovers";
+import { licenceFailure } from "./licence";
 import { lastErrorLines, parseCompileErrors } from "./parse";
 import { defaultGitDirs, envWithPath, spawnProcess, type ProcessRunner, type UnityCommand } from "./run";
 
@@ -737,7 +738,7 @@ namespace Loomwork
                 var children = new List<int>();
                 foreach (Transform child in t)
                 {
-                    if (child.gameObject.activeSelf) 
+                    if (child.gameObject.activeSelf)
                         children.Add(Node(child, root ? child.name : path + "/" + child.name, (root ? "" : index + "/") + child.GetSiblingIndex()));
                 }
                 int mesh = MeshFor(t.gameObject);
@@ -990,6 +991,8 @@ export function exportFailure(log: string, exitCode: number | null): string {
     .filter((l) => l.includes(`${EXPORT_LOG_TAG} Failed`))
     .map((l) => l.replace(EXPORT_LOG_TAG, "").replace(/^\s*Failed:\s*/, "").trim());
   if (tagged.length) return `Unity couldn't export the models: ${tagged.at(-1)}`;
+  const licence = licenceFailure(log, exitCode);
+  if (licence) return licence;
   const tail = lastErrorLines(log, 1)[0];
   const head = exitCode === 0 ? "Unity finished but didn't write any models" : `Unity couldn't export the models (exit code ${exitCode ?? "unknown"})`;
   return tail ? `${head}: ${tail}` : head;

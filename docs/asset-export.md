@@ -25,7 +25,7 @@ Unity can only export models it can find, and it can't find models that exist on
    ```
 
    Afterwards it removes the script (and its `.meta`) and resets the worktree to a clean `dev`. If the export runs longer than 20 minutes, Loomwork stops it.
-3. On success the new models replace `<userData>\assets\<project id>\export\`, and Unity's log is kept there as `unity-export.log`. If the export fails, the previous export is kept and the view shows why.
+3. On success the new models replace `<userData>\assets\<project id>\export\`, and Unity's log is kept there as `unity-export.log`. If the export fails, the previous export is kept and the view shows why. If Unity has no active licence on this computer, it says so: open Unity Hub, sign in, then try again.
 
 ## Where the models come from, in order
 

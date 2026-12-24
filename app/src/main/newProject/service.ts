@@ -25,6 +25,7 @@ import type { Store } from "../store";
 import { git as defaultGit, type GitClient } from "../git";
 import { defaultUnityGate, GateTimeoutError, type UnityGate } from "../engines/unity/gate";
 import { createTimeoutMessage, killImportWorkers, runGuarded, DEFAULT_QUIT_GRACE_MS, type ImportWorkerKiller } from "../engines/unity/guard";
+import { licenceFailure } from "../engines/unity/licence";
 import { projectVersionFile, readEditorVersion } from "../engines/unity/editor";
 import { envWithPath, spawnProcess, type ProcessRunner, type UnityCommand } from "../engines/unity/run";
 import { SETTINGS_PREFIX } from "../projectSetup/service";
@@ -205,6 +206,8 @@ export function createNewProjectService(deps: NewProjectDeps): NewProjectService
     };
     if (result.ending === "timeout") await failWithLog(createTimeoutMessage(limitMs));
     if (result.code !== 0 && result.ending !== "closed") {
+      const licence = licenceFailure(await readFile(log, "utf8").catch(() => ""), result.code);
+      if (licence) await failWithLog(licence);
       await failWithLog(result.code === null ? "Unity couldn't start or was stopped." : `Unity stopped with an error (exit code ${result.code}).`);
     }
     if (!existsSync(projectVersionFile(run.path))) await failWithLog("Unity finished but didn't create the project.");
