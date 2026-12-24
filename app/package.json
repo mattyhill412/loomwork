@@ -1,7 +1,7 @@
 {
   "name": "loomwork",
   "productName": "Loomwork",
-  "version": "0.9.8",
+  "version": "0.9.9",
   "private": true,
   "description": "Build games with Claude: design doc, waves, parallel workers, versioned releases.",
   "license": "MIT",

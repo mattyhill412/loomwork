@@ -22,8 +22,10 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # Mac jobs only run when the repository variable MAC_BUILDS is "on" (Settings > Secrets and variables > Actions).
   # The same checks on a Mac (Apple Silicon). Every step runs even if an earlier one fails, so one run shows everything.
   check-mac:
+    if: vars.MAC_BUILDS == 'on'
     runs-on: macos-latest
     timeout-minutes: 30
     defaults:
@@ -46,7 +48,7 @@ jobs:
   # The experimental Mac app: builds the .dmg, then checks the result by mounting it and running the app inside.
   # It runs beside check-mac; release-mac needs both to pass. Nothing on the Windows side needs this job, so a Mac failure never blocks or changes the Windows release.
   mac-dmg:
-    if: github.event_name == 'push'
+    if: vars.MAC_BUILDS == 'on' && github.event_name == 'push'
     runs-on: macos-latest
     timeout-minutes: 30
     permissions:
@@ -176,7 +178,7 @@ jobs:
 
   # Adds the Mac .dmg to the release the `release` job made, and only then mentions it in the notes.
   release-mac:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/v')
+    if: vars.MAC_BUILDS == 'on' && github.event_name == 'push' && startsWith(github.ref, 'refs/heads/v')
     needs: [release, check-mac, mac-dmg]
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -134,7 +134,7 @@ ul.notice-list { gap: 4px; }
 .edit-title h2 { overflow-wrap: anywhere; }
 .edit-tools { display: flex; flex-wrap: wrap; gap: 6px; }
 .edit-tools [aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
-.edit-tag { position: absolute; left: 14px; top: 14px; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; font-size: 13px; font-weight: 600; pointer-events: none; }
+.edit-tag { position: absolute; left: 14px; bottom: 36px; max-width: calc(100% - 28px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; font-size: 13px; font-weight: 600; pointer-events: none; }
 .edit-side { grid-area: side; overflow: auto; min-height: 0; border-left: 1px solid var(--line); padding: 14px 16px 20px; display: grid; gap: 18px; align-content: start; font-size: 13px; }
 .edit-side > section { display: grid; gap: 8px; min-width: 0; }
 .edit-side p, .edit-note ul { margin: 0; }

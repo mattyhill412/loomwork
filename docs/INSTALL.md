@@ -1,6 +1,6 @@
 # Installing Loomwork
 
-Loomwork is a Windows app (64-bit, Windows 10 or 11). It installs just for you, with no admin prompt. There is also an experimental Mac build: see [Mac (experimental)](#mac-experimental).
+Loomwork is a Windows app (64-bit, Windows 10 or 11). It installs just for you, with no admin prompt. A Mac version is in the works, with no download yet: see [Mac (experimental)](#mac-experimental).
 
 ## 1. Get the installer
 
@@ -73,7 +73,7 @@ Use **Settings → Apps → Installed apps → Loomwork → Uninstall**. Your da
 
 ## Mac (experimental)
 
-The Mac build is new and lightly tested. It needs a Mac with **Apple Silicon** (M1 or newer) and macOS 13 or newer, which Claude Code also needs. **Unity projects aren't supported on Mac yet.** Everything else in Loomwork works.
+**There is no Mac download yet.** The Mac version still has to be tested on a real Mac. You can build it yourself from the source. It needs a Mac with **Apple Silicon** (M1 or newer) and macOS 13 or newer, which Claude Code also needs. **Unity projects aren't supported on Mac yet.** Everything else in Loomwork works.
 
 ### Install
 1. Open <https://github.com/mattyhill412/loomwork/releases> and download `Loomwork-<version>-mac-arm64.dmg` from **Assets**. If a version doesn't have one, there's no Mac download for it yet.
@@ -102,7 +102,7 @@ Pushing a version branch builds and publishes a release automatically (`.github/
 - Push with `git push origin dev:refs/heads/vX.Y.Z` (or `vX.Y.Za` for a letter follow-up).
 - The job runs only after the `check` job passes. It builds on `windows-latest` with `npm ci && npm run dist`. Then it creates or updates the GitHub Release named after the branch, points a tag with the same name at the pushed commit, and attaches the installer `.exe` and the portable `.zip`.
 - **Version rule:** the branch name without the leading `v` and without a trailing letter must equal `version` in `app/package.json`. `v0.4.0` and `v0.4.0a` both need `0.4.0`. If they disagree, or the branch isn't `vX.Y.Z[a-z]`, the job fails before building. Bump `app/package.json` before you push.
-- **Mac:** the `mac-dmg` job builds the `.dmg` on `macos-latest`, checks its ad-hoc signature and architecture, and runs the packaged app in smoke mode. Once `check-mac` has passed too, the `release-mac` job adds it to the release and mentions it in the notes. If any Mac job fails, the Windows release is published as usual, without a new `.dmg`. `ci/**` branches build the `.dmg` too, as a workflow artifact only.
+- **Mac:** the Mac jobs are off unless the repository variable `MAC_BUILDS` is `on`. When they run, the `mac-dmg` job builds the `.dmg` on `macos-latest`, checks its ad-hoc signature and architecture, and runs the packaged app in smoke mode. Once `check-mac` has passed too, the `release-mac` job adds it to the release and mentions it in the notes. If any Mac job fails, the Windows release is published as usual, without a new `.dmg`. `ci/**` branches build the `.dmg` too, as a workflow artifact only.
 - While the version is `0.x`, the release is marked **Pre-release**.
 - Pushing the same branch again rebuilds it, moves the tag to the new commit and replaces the files.
 - The tag and branch share a name, so in a local clone use `refs/heads/v0.4.0` or `refs/tags/v0.4.0` if git says a name is ambiguous.

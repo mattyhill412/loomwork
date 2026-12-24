@@ -14,7 +14,7 @@ Everything runs on your own machine, with your own Claude Code CLI and your own 
 Unity projects get the most support: compile checks, tests, builds and model export.
 
 ## Requirements
-- Windows 10 or 11 (64-bit). There is also an experimental Mac build: Apple Silicon only, and no Unity projects yet. See [Mac (experimental)](docs/INSTALL.md#mac-experimental).
+- Windows 10 or 11 (64-bit). A Mac version is in the works, but there is no download yet. See [Mac (experimental)](docs/INSTALL.md#mac-experimental).
 - [Claude Code](https://code.claude.com/docs), installed and signed in by you with your Claude subscription or API key. Parallel workers use up plan limits faster than a single session.
 - [Git for Windows](https://git-scm.com/download/win).
 - Optional: the [GitHub CLI](https://cli.github.com) (`gh`), for the GitHub features.
