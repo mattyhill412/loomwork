@@ -24,6 +24,8 @@ export async function loadModel(bytes: Uint8Array, ext: string): Promise<Object3
   const e = ext.toLowerCase();
   if (e === "glb" || e === "gltf") {
     const gltf = await new GLTFLoader().parseAsync(e === "glb" ? arrayBuffer(bytes) : new TextDecoder().decode(bytes), "");
+    // three.js splits one material into several when only some meshes have vertex colours: keep which one each came from.
+    for (const [o, at] of gltf.parser.associations) if ((o as Material).isMaterial && at.materials !== undefined) o.userData.materialId = at.materials;
     return gltf.scene;
   }
   if (e === "obj") return new OBJLoader().parse(new TextDecoder().decode(bytes));

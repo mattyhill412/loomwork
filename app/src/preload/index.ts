@@ -38,6 +38,7 @@ import { UnityLightChannels } from "@shared/wave13"; // unity-light
 import { RenamedNoteChannels } from "@shared/wave14"; // rebrand
 import { GitStatusChannels } from "@shared/wave17"; // cleanup-perf
 import { AssetCoverageChannels } from "@shared/wave17"; // asset-coverage
+import { AssetEditorChannels } from "@shared/wave17"; // asset-editor
 
 // The renderer's only door to the main process. Append new methods; don't reorder others'.
 const api: GreenlightApi = {
@@ -303,6 +304,8 @@ const api: GreenlightApi = {
   // asset-coverage: models built in code that the Assets view doesn't show yet
   assetsCoverage: (projectId) => ipcRenderer.invoke(AssetCoverageChannels.coverage, projectId),
   assetsShowModels: (req) => ipcRenderer.invoke(AssetCoverageChannels.showModels, req),
+  // asset-editor: exact edits to a model, saved as a quick change
+  assetsEditModel: (req) => ipcRenderer.invoke(AssetEditorChannels.edit, req),
 };
 
 contextBridge.exposeInMainWorld("greenlight", api);
