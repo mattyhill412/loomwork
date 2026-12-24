@@ -1,6 +1,6 @@
 import "./paths/profileHook"; // profile-move: must stay the first import. Picks and moves the profile before anything uses userData.
 import { join } from "node:path";
-import { app, BrowserWindow, ipcMain, shell } from "electron";
+import { app, BrowserWindow, ipcMain, Menu, shell } from "electron";
 import { Channels, isOpenableUrl, type AppInfo } from "@shared/ipc";
 import { DB_FILE, openStore, type Store } from "./store";
 import { registerStoreIpc } from "./store/ipc";
@@ -69,6 +69,9 @@ ipcMain.handle(Channels.appInfo, (): AppInfo => ({
 }));
 const agentIpc = registerAgentIpc({ logsDir: join(app.getPath("userData"), "agent-logs") });
 
+// mac-core: get the user's PATH from their login shell (Mac only). The window opens meanwhile; whatever needs PATH waits.
+startPathFix({ smoke: process.env["GREENLIGHT_SMOKE"] === "1" });
+
 let store: Store | null = null;
 
 app.whenReady().then(() => {
@@ -119,6 +122,8 @@ app.whenReady().then(() => {
   setLightLoadSettings((key) => store?.settings.get(key) ?? null); // unity-light: unity.lowPriority / unity.jobWorkers read live at each Unity or Claude spawn
   registerUnityLightIpc(ipcMain, store.settings); // unity-light: unity:lightSettings / unity:saveLightSettings (Settings > Unity)
   registerRenamedNoteIpc(ipcMain, createRenamedNote({ profileDir: app.getPath("userData"), settings: store.settings })); // rebrand: rebrand:renamedNote / rebrand:renamedNoteDismiss
+  const menu = appMenuTemplate(process.platform); // mac-core
+  if (menu) Menu.setApplicationMenu(Menu.buildFromTemplate(menu));
   createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -133,7 +138,11 @@ app.on("window-all-closed", () => {
 app.on("will-quit", () => {
   store?.close();
   store = null;
+  stopOwnedTrees(); // mac-core: agent runs have their own process groups on a Mac and would outlive the app
 });
+import { appMenuTemplate } from "./menu"; // mac-core
+import { startPathFix } from "./paths/shellPath"; // mac-core
+import { stopOwnedTrees } from "./agents/processTree"; // mac-core
 import { createContext, registerContextIpc } from "./context";
 import { createOnboarding, registerOnboardingIpc } from "./onboarding";
 import { chatWindowsSender, createChatService, registerChatIpc } from "./chat";
