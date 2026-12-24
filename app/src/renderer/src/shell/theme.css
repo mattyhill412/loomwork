@@ -288,6 +288,18 @@ input[type="range"] { accent-color: var(--accent); }
 .view-loading { animation: view-loading 1ms linear 250ms both; }
 @keyframes view-loading { from { opacity: 0; } to { opacity: 1; } }
 
+/* What takes the place of something that failed to draw (shell/ErrorBoundary): a view, a part of the frame, the window. */
+.view-problem { max-width: 620px; justify-self: start; display: grid; gap: 12px; padding: 22px 24px; }
+.view-problem:focus { outline: none; } /* focused by the app so it's read out; it isn't a control */
+.view-problem p { font-size: 14px; color: var(--muted); }
+.view-problem-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.error-details { flex-basis: 100%; margin: 0; max-height: 260px; overflow: auto; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--inset); color: var(--fg); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.ctx-banner:has(> .error-details), .modal-foot:has(> .error-details) { flex-wrap: wrap; }
+.part-problem { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; }
+.part-problem button { border: 0; background: none; padding: 0; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; border-radius: 4px; }
+.window-problem { height: 100vh; display: grid; place-items: center; padding: 32px; background: var(--bg); color: var(--fg); }
+.window-problem .view-problem { justify-self: center; }
+
 /* Status bar: light (panel) with a top border, 28 px. */
 .statusbar { display: flex; align-items: center; gap: 18px; padding: 0 14px; background: var(--panel); border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; min-width: 0; }
 .statusbar > span, .statusbar > button { display: inline-flex; gap: 6px; align-items: center; }

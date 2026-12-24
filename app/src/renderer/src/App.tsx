@@ -1,6 +1,10 @@
 import type { ReactElement } from "react";
-import { Shell } from "./shell";
+import { Shell, WindowBoundary } from "./shell";
 
 export function App(): ReactElement {
-  return <Shell />;
+  return (
+    <WindowBoundary>
+      <Shell />
+    </WindowBoundary>
+  );
 }

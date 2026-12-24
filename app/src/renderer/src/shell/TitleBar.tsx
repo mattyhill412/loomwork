@@ -2,6 +2,7 @@ import type { ReactElement, ReactNode } from "react";
 import type { Project } from "@shared/ipc";
 import type { Tone } from "../lib/format";
 import { BrandMark, THEME_ICONS } from "./icons";
+import { PartBoundary } from "./ErrorBoundary";
 import { ProjectSwitcher } from "./ProjectSwitcher";
 import { nextTheme, themeLabels, useTheme } from "./theme";
 import { usePlatform } from "../lib/platform";
@@ -40,7 +41,9 @@ export function TitleBar({ projects, current, onSwitchProject, onOpenFolder, ope
       {actions}
       {current ? <span className={`chip ${status.tone}`}>{status.text}</span> : null}
       <span className="tb-play">
-        <PlayLatestButton project={current} />
+        <PartBoundary key={current?.id ?? "none"} name="Play latest build" as="chip">
+          <PlayLatestButton project={current} />
+        </PartBoundary>
       </span>
       <button type="button" className="btn icon" aria-label={themeLabel} title={themeLabel} onClick={cycleTheme}>
         {THEME_ICONS[theme]}

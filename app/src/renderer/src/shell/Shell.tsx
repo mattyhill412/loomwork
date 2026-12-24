@@ -3,12 +3,13 @@ import { VIEW_COMPONENTS } from "../views";
 import { engineLabel, MERGE_UNDERWAY, type Tone } from "../lib/format";
 import { ProjectsProvider, useProjects } from "../state/projects";
 import { useWorkers, WorkersProvider } from "../state/workers";
+import { PartBoundary, ViewBoundary } from "./ErrorBoundary";
 import { Rail } from "./Rail";
 import { StatusBar, type StatusBarData } from "./StatusBar";
 import { ThemeContext, useThemeState, type ThemeChoice } from "./theme";
 import { TitleBar } from "./TitleBar";
 import { useViewState, ViewContext } from "./useView";
-import type { ViewId } from "./views";
+import { VIEWS, type ViewId } from "./views";
 import { Welcome } from "./Welcome";
 
 export interface ShellProps {
@@ -24,7 +25,7 @@ export function Shell({ initialView = "doc", initialTheme, badges }: ShellProps)
   const themeState = useThemeState(initialTheme);
   useOpenChatEvent(viewState.setView); // OPEN_CHAT_EVENT switches to the Chat view (views/chat/openChat.ts)
   const onboarding = useOnboardingGate(); // first-run: the setup screen replaces the app until it's done
-  if (onboarding.show) return <ThemeContext.Provider value={themeState}><Onboarding onDone={onboarding.finish} /></ThemeContext.Provider>;
+  if (onboarding.show) return <ThemeContext.Provider value={themeState}><ViewBoundary name="Setup"><Onboarding onDone={onboarding.finish} /></ViewBoundary></ThemeContext.Provider>;
   return (
     <ThemeContext.Provider value={themeState}>
       <ViewContext.Provider value={viewState}>
@@ -78,6 +79,7 @@ function Frame({ view, setView, badges }: { view: ViewId; setView: (v: ViewId) =
   };
   const railBadges = { workers: counts.blocked + counts.done, ...badges };
 
+  const projectKey = current?.id ?? "none";
   let body: ReactElement;
   if (projects.status === "loading") {
     body = (
@@ -97,7 +99,7 @@ function Frame({ view, setView, badges }: { view: ViewId; setView: (v: ViewId) =
     body = <Welcome />;
   } else {
     // Keyed by project so each view reloads from scratch when the project changes.
-    body = <View key={current?.id ?? "none"} />;
+    body = <View key={projectKey} />;
   }
 
   return (
@@ -116,10 +118,19 @@ function Frame({ view, setView, badges }: { view: ViewId; setView: (v: ViewId) =
       <div className="body">
         <Rail view={view} onSelect={setView} badges={railBadges} />
         <main id="view-panel" role="tabpanel" aria-labelledby={`rail-${view}`} style={{ minHeight: 0 }}>
-          <RenamedNote /> {/* rebrand */}
-          <ContextBanner />
-          <ProjectSetupGate />
-          {body}
+          <PartBoundary name="The rename note" as="banner">
+            <RenamedNote /> {/* rebrand */}
+          </PartBoundary>
+          <PartBoundary key={`rules-${projectKey}`} name="The CLAUDE.md rules banner" as="banner">
+            <ContextBanner />
+          </PartBoundary>
+          <PartBoundary key={`setup-${projectKey}`} name="Project setup" as="banner">
+            <ProjectSetupGate />
+          </PartBoundary>
+          {/* Keyed, so switching to another view (or project) and back clears an error. */}
+          <ViewBoundary key={`${view}-${projectKey}`} name={VIEWS[view].title}>
+            {body}
+          </ViewBoundary>
         </main>
       </div>
       <StatusBar data={status} onOpenGit={() => setView("git")} />
