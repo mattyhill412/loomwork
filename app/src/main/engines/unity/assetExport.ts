@@ -9,6 +9,7 @@ import { AbortedError, defaultUnityGate, GateTimeoutError, type UnityGate } from
 import { CLOSED_BY_GREENLIGHT, DEFAULT_QUIT_GRACE_MS, exportTimeoutMessage, killImportWorkers, runGuarded, type ImportWorkerKiller } from "./guard";
 import { isEditorOpen as realIsEditorOpen } from "./lock";
 import { UNITY_ON_MAC_NOTE } from "@shared/wave16";
+import type { ModelExportFailure } from "@shared/wave17";
 import { LEGACY_EDITOR_SCRIPTS, LOG_PREFIX, removeLeftoverScript } from "./leftovers";
 import { lastErrorLines, parseCompileErrors } from "./parse";
 import { defaultGitDirs, envWithPath, spawnProcess, type ProcessRunner, type UnityCommand } from "./run";
@@ -25,6 +26,8 @@ export const PROVIDER_METHOD = "LoomworkAssets";
 /** The name 0.9.5 looked for. Still found when a class has no LoomworkAssets(). */
 export const LEGACY_PROVIDER_METHOD = "GreenlightAssets";
 /** An export that runs longer than this is stopped (the shared hang guard closes a Unity that quit but hangs much sooner). */
+/** Written beside manifest.json: the models that couldn't be exported, and why. */
+export const FAILURES_FILE = "failures.json";
 export const EXPORT_TIMEOUT_MS = 20 * 60_000;
 
 export const EXPORT_SCRIPT = String.raw`// Written by Loomwork for one model export, and deleted afterwards. Safe to delete.
@@ -57,6 +60,17 @@ namespace Loomwork
             public int triangles, materials;
         }
 
+        class Failure { public string key, source, provider, reason; }
+
+        // Models that couldn't be exported. Written to ${FAILURES_FILE} beside the manifest.
+        static readonly List<Failure> failures = new List<Failure>();
+
+        // The provider list being read. Unity's sweep looks for objects from static fields, not from local variables: this
+        // keeps materials and meshes the list still holds for later models.
+        static object keep;
+        const int SweepEvery = 25;
+        static int sinceSweep;
+
         // Set by ${EXPORT_ONLY_FLAG} "<key, name or file>": only the matching model is exported (fast previews).
         static string only;
 
@@ -74,12 +88,14 @@ namespace Loomwork
                 if (only != null) Debug.Log(Tag + " Only exporting " + only);
                 Directory.CreateDirectory(outDir);
                 var entries = new List<Entry>();
+                failures.Clear();
                 var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 ExportCode(outDir, entries, used);
                 ExportPrefabs(outDir, entries, used);
                 ExportScenes(outDir, entries, used);
                 File.WriteAllText(Path.Combine(outDir, "manifest.json"), Manifest(entries), new UTF8Encoding(false));
-                Debug.Log(Tag + " Exported " + entries.Count + " models to " + outDir);
+                File.WriteAllText(Path.Combine(outDir, "${FAILURES_FILE}"), Failures(), new UTF8Encoding(false));
+                Debug.Log(Tag + " Exported " + entries.Count + " models to " + outDir + (failures.Count > 0 ? ", " + failures.Count + " failed" : ""));
                 code = 0;
             }
             catch (Exception e)
@@ -90,23 +106,26 @@ namespace Loomwork
             EditorApplication.Exit(code);
         }
 
-        // 1. Project-provided models: every public static ${PROVIDER_METHOD}() returning IEnumerable<KeyValuePair<string, GameObject>>.
+        // 1. Project-provided models: every public static ${PROVIDER_METHOD}() returning
+        //    IEnumerable<KeyValuePair<string, Func<GameObject>>> (each model is built on its own, so a bad one costs only itself)
+        //    or IEnumerable<KeyValuePair<string, GameObject>> (built while the list is read: the first exception ends it).
         //    A class without one may still have the old name, ${LEGACY_PROVIDER_METHOD}(), which works the same.
-        static MethodInfo Provider(Type type, Type wanted)
+        static MethodInfo Provider(Type type, params Type[] wanted)
         {
             foreach (var name in new[] { "${PROVIDER_METHOD}", "${LEGACY_PROVIDER_METHOD}" })
             {
                 MethodInfo m;
                 try { m = type.GetMethod(name, BindingFlags.Public | BindingFlags.Static, null, Type.EmptyTypes, null); }
                 catch { continue; }
-                if (m != null && wanted.IsAssignableFrom(m.ReturnType)) return m;
+                if (m != null && wanted.Any(w => w.IsAssignableFrom(m.ReturnType))) return m;
             }
             return null;
         }
 
         static void ExportCode(string outDir, List<Entry> entries, HashSet<string> used)
         {
-            var wanted = typeof(IEnumerable<KeyValuePair<string, GameObject>>);
+            var built = typeof(IEnumerable<KeyValuePair<string, GameObject>>);
+            var builders = typeof(IEnumerable<KeyValuePair<string, Func<GameObject>>>);
             foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
             {
                 Type[] types;
@@ -116,39 +135,133 @@ namespace Loomwork
                 foreach (var type in types)
                 {
                     if (type.ContainsGenericParameters) continue;
-                    MethodInfo method = Provider(type, wanted);
+                    MethodInfo method = Provider(type, builders, built);
                     if (method == null) continue;
-                    string who = type.FullName + "." + method.Name + "()";
                     string provider = type.FullName + "." + method.Name;
-                    IEnumerator<KeyValuePair<string, GameObject>> it;
+                    int n = 0;
                     try
                     {
-                        var items = (IEnumerable<KeyValuePair<string, GameObject>>)method.Invoke(null, null);
+                        object items = method.Invoke(null, null);
+                        keep = items;
                         if (items == null) continue;
-                        it = items.GetEnumerator();
+                        if (builders.IsAssignableFrom(method.ReturnType))
+                            n = ExportBuilders((IEnumerable<KeyValuePair<string, Func<GameObject>>>)items, provider, outDir, entries, used);
+                        else
+                            n = ExportBuilt((IEnumerable<KeyValuePair<string, GameObject>>)items, provider, outDir, entries, used);
                     }
-                    catch (Exception e) { Warn(who + " failed: " + Inner(e)); continue; }
-                    int n = 0;
-                    for (;;)
-                    {
-                        KeyValuePair<string, GameObject> kv;
-                        try
-                        {
-                            if (!it.MoveNext()) break;
-                            kv = it.Current;
-                        }
-                        catch (Exception e) { Warn(who + " failed: " + Inner(e)); break; }
-                        var go = kv.Value;
-                        if (go == null) continue;
-                        string area, name;
-                        SplitKey(kv.Key, go.name, out area, out name);
-                        string key = (kv.Key ?? "").Trim();
-                        if (Wanted(area, name, key) && Export(go, area, name, "code", outDir, entries, used, provider, key)) n++;
-                        if (!EditorUtility.IsPersistent(go)) UnityEngine.Object.DestroyImmediate(go);
-                    }
-                    Debug.Log(Tag + " " + who + ": " + n + " models");
+                    catch (Exception e) { Fail(provider + "()", "code", provider, Reason(e)); }
+                    finally { keep = null; }
+                    Debug.Log(Tag + " " + provider + "(): " + n + " models");
+                    Sweep(true);
                 }
             }
+        }
+
+        // The next item of a provider's list, or false at its end. An exception ends the list: a "yield return" method can't go on.
+        static bool Next<T>(IEnumerator<KeyValuePair<string, T>> it, string provider, string last, out KeyValuePair<string, T> item)
+        {
+            item = default(KeyValuePair<string, T>);
+            try
+            {
+                if (!it.MoveNext()) return false;
+                item = it.Current;
+                return true;
+            }
+            catch (Exception e)
+            {
+                Fail(last == null ? provider + "()" : "After " + last, "code", provider, Reason(e) + " The list stopped here, so any models after this one are missing.");
+                return false;
+            }
+        }
+
+        static int ExportBuilders(IEnumerable<KeyValuePair<string, Func<GameObject>>> items, string provider, string outDir, List<Entry> entries, HashSet<string> used)
+        {
+            int n = 0;
+            string last = null;
+            KeyValuePair<string, Func<GameObject>> kv;
+            using (var it = items.GetEnumerator())
+            {
+                keep = new object[] { items, it };
+                while (Next(it, provider, last, out kv))
+                {
+                    string key = last = (kv.Key ?? "").Trim();
+                    string area, name;
+                    SplitKey(key, "Model", out area, out name);
+                    if (!Wanted(area, name, key)) continue;
+                    var before = new HashSet<GameObject>(Roots());
+                    GameObject go = null;
+                    try
+                    {
+                        if (kv.Value == null) throw new InvalidOperationException("No builder was given.");
+                        go = kv.Value();
+                        if (go == null) throw new InvalidOperationException("The builder returned nothing.");
+                        if (Export(go, area, name, "code", outDir, entries, used, provider, key)) n++;
+                    }
+                    catch (Exception e) { Fail(key, "code", provider, Reason(e)); }
+                    finally
+                    {
+                        // The model, and anything else its builder left in the scene.
+                        Discard(go);
+                        foreach (var root in Roots()) if (!before.Contains(root)) Discard(root);
+                        Sweep(false);
+                    }
+                }
+            }
+            return n;
+        }
+
+        static int ExportBuilt(IEnumerable<KeyValuePair<string, GameObject>> items, string provider, string outDir, List<Entry> entries, HashSet<string> used)
+        {
+            int n = 0;
+            string last = null;
+            KeyValuePair<string, GameObject> kv;
+            using (var it = items.GetEnumerator())
+            {
+                keep = new object[] { items, it };
+                while (Next(it, provider, last, out kv))
+                {
+                    var go = kv.Value;
+                    string key = last = (kv.Key ?? "").Trim();
+                    if (go == null) { Fail(key, "code", provider, "The builder returned nothing."); continue; }
+                    string area, name;
+                    SplitKey(key, go.name, out area, out name);
+                    try { if (Wanted(area, name, key) && Export(go, area, name, "code", outDir, entries, used, provider, key)) n++; }
+                    catch (Exception e) { Fail(key, "code", provider, Reason(e)); }
+                    finally
+                    {
+                        Discard(go);
+                        Sweep(false);
+                    }
+                }
+            }
+            return n;
+        }
+
+        static List<GameObject> Roots()
+        {
+            var roots = new List<GameObject>();
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+            {
+                var scene = SceneManager.GetSceneAt(i);
+                if (scene.isLoaded) roots.AddRange(scene.GetRootGameObjects());
+            }
+            return roots;
+        }
+
+        static void Discard(GameObject go)
+        {
+            if (go == null || EditorUtility.IsPersistent(go)) return;
+            try { UnityEngine.Object.DestroyImmediate(go); }
+            catch (Exception e) { Warn("Couldn't clean up a model: " + Reason(e)); }
+        }
+
+        // Destroying a model leaves the meshes, materials and textures made for it in memory. Unity's own sweep removes the
+        // ones nothing uses any more and keeps what the game caches in static fields. It's slow, so it runs every few models.
+        static void Sweep(bool now)
+        {
+            if (!now && ++sinceSweep < SweepEvery) return;
+            sinceSweep = 0;
+            EditorUtility.UnloadUnusedAssetsImmediate(true);
         }
 
         // 2. Prefabs under Assets/.
@@ -169,8 +282,9 @@ namespace Loomwork
                     inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
                     if (inst != null && Export(inst, AreaFor(path), prefab.name, "prefab", outDir, entries, used)) n++;
                 }
-                catch (Exception e) { Warn("Prefab " + path + " skipped: " + Inner(e)); }
-                finally { if (inst != null) UnityEngine.Object.DestroyImmediate(inst); }
+                catch (Exception e) { Fail(path, "prefab", null, Reason(e)); }
+                finally { Discard(inst); }
+                Sweep(false);
             }
         }
 
@@ -182,7 +296,7 @@ namespace Loomwork
             {
                 Scene scene;
                 try { scene = EditorSceneManager.OpenScene(s.path, OpenSceneMode.Single); }
-                catch (Exception e) { Warn("Scene " + s.path + " skipped: " + Inner(e)); continue; }
+                catch (Exception e) { Fail(s.path, "scene", null, Reason(e)); continue; }
                 string area = Path.GetFileNameWithoutExtension(s.path);
                 foreach (var root in scene.GetRootGameObjects())
                 {
@@ -192,7 +306,7 @@ namespace Loomwork
                         if (!Wanted(area, root.name, null) || root.GetComponentsInChildren<Renderer>(true).Length == 0) continue;
                         if (Export(root, area, root.name, "scene", outDir, entries, used)) n++;
                     }
-                    catch (Exception e) { Warn("Scene object " + root.name + " skipped: " + Inner(e)); }
+                    catch (Exception e) { Fail(area + "/" + root.name, "scene", null, Reason(e)); }
                 }
             }
         }
@@ -210,10 +324,13 @@ namespace Loomwork
             string provider = null, string providerKey = null)
         {
             var glb = new Glb();
-            int root;
-            try { root = glb.Node(go.transform, true); }
-            catch (Exception e) { Warn(area + "/" + name + " skipped: " + Inner(e)); return false; }
-            if (glb.Triangles == 0) return false;
+            int root = glb.Node(go.transform, "", "");
+            if (glb.Triangles == 0)
+            {
+                // Prefabs and scene objects without a mesh (text, particles) are normal; a provider meant this one to show.
+                if (source == "code") Fail(providerKey, source, provider, "It has no visible meshes.");
+                return false;
+            }
             string stem = Safe(area) + "-" + Safe(name), file = stem + ".glb";
             for (int k = 2; used.Contains(file); k++) file = stem + "-" + k + ".glb";
             used.Add(file);
@@ -252,7 +369,21 @@ namespace Loomwork
         }
 
         static void Warn(string message) { Debug.LogWarning(Tag + " " + message); }
-        static string Inner(Exception e) { return (e is TargetInvocationException && e.InnerException != null ? e.InnerException : e).Message; }
+
+        static void Fail(string key, string source, string provider, string reason)
+        {
+            if (string.IsNullOrEmpty(key)) key = provider != null ? provider + "()" : "(no name)";
+            failures.Add(new Failure { key = key, source = source, provider = provider, reason = reason });
+            Warn(key + " skipped: " + reason);
+        }
+
+        // "NullReferenceException: Object reference not set…", on one line.
+        static string Reason(Exception e)
+        {
+            while ((e is TargetInvocationException || e is TypeInitializationException) && e.InnerException != null) e = e.InnerException;
+            string text = (e is InvalidOperationException ? "" : e.GetType().Name + ": ") + (e.Message ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
+            return text.Length > 400 ? text.Substring(0, 400) + "…" : text;
+        }
 
         static string Esc(string s)
         {
@@ -276,6 +407,13 @@ namespace Loomwork
             var items = entries.Select(e => "{\"name\":" + Esc(e.name) + ",\"area\":" + Esc(e.area) + ",\"file\":" + Esc(e.file) +
                 ",\"triangles\":" + e.triangles + ",\"materials\":" + e.materials + ",\"source\":" + Esc(e.source) +
                 (e.provider != null ? ",\"provider\":" + Esc(e.provider) + ",\"providerKey\":" + Esc(e.providerKey ?? "") : "") + "}");
+            return "[" + string.Join(",\n", items) + "]\n";
+        }
+
+        static string Failures()
+        {
+            var items = failures.Select(f => "{\"key\":" + Esc(f.key) + ",\"source\":" + Esc(f.source) + ",\"reason\":" + Esc(f.reason) +
+                (f.provider != null ? ",\"provider\":" + Esc(f.provider) : "") + "}");
             return "[" + string.Join(",\n", items) + "]\n";
         }
 
@@ -399,7 +537,7 @@ namespace Loomwork
                 byte[] bytes = null;
                 bool failed = false;
                 try { bytes = Encode(t2, out mime); }
-                catch (Exception e) { failed = true; Warn("Texture " + t2.name + " left out: " + Inner(e)); }
+                catch (Exception e) { failed = true; Warn("Texture " + t2.name + " left out: " + Reason(e)); }
                 if (bytes == null) { if (!failed) Warn("Texture " + t2.name + " left out: it isn't a PNG or JPG and isn't readable (turn on Read/Write in its import settings)."); }
                 else if (bytes.Length > MaxTextureBytes) Warn("Texture " + t2.name + " left out: it's over 16 MB.");
                 else if (bytes.Length > 0)
@@ -503,6 +641,13 @@ namespace Loomwork
                 if (emissive != null) sb.Append(",\"emissiveFactor\":" + emissive);
                 if (alpha != null) sb.Append(alpha);
                 else if (c.a < 0.999f) sb.Append(",\"alphaMode\":\"BLEND\"");
+                if (m != null)
+                {
+                    // Which Unity material this is, and its file when it has one (made in code: no file).
+                    string path = AssetDatabase.GetAssetPath(m) ?? "";
+                    bool inProject = path.StartsWith("Assets/", StringComparison.Ordinal) || path.StartsWith("Packages/", StringComparison.Ordinal);
+                    sb.Append(",\"extras\":{\"loomwork\":{\"name\":" + Esc(m.name) + (inProject ? ",\"file\":" + Esc(path) : "") + "}}");
+                }
                 materials.Add(sb.Append("}").ToString());
                 if (m == null) defaultMaterial = materials.Count - 1;
                 else materialIndex.Add(new KeyValuePair<Material, int>(m, materials.Count - 1));
@@ -584,12 +729,16 @@ namespace Loomwork
                 }
             }
 
-            public int Node(Transform t, bool root)
+            // path: names below the model's root ("Body/Leg L"). index: sibling indexes ("0/3"), unique when names repeat.
+            // Both are "" for the root, and go in the node's extras so a part can be found again in the Unity hierarchy.
+            public int Node(Transform t, string path, string index)
             {
+                bool root = index.Length == 0;
                 var children = new List<int>();
                 foreach (Transform child in t)
                 {
-                    if (child.gameObject.activeSelf) children.Add(Node(child, false));
+                    if (child.gameObject.activeSelf) 
+                        children.Add(Node(child, root ? child.name : path + "/" + child.name, (root ? "" : index + "/") + child.GetSiblingIndex()));
                 }
                 int mesh = MeshFor(t.gameObject);
                 var sb = new StringBuilder("{\"name\":" + Esc(t.name));
@@ -602,6 +751,7 @@ namespace Loomwork
                 }
                 if (mesh >= 0) sb.Append(",\"mesh\":" + mesh);
                 if (children.Count > 0) sb.Append(",\"children\":[" + string.Join(",", children) + "]");
+                sb.Append(",\"extras\":{\"loomwork\":{\"path\":" + Esc(path) + ",\"index\":" + Esc(index) + "}}");
                 nodes.Add(sb.Append("}").ToString());
                 return nodes.Count - 1;
             }
@@ -754,6 +904,8 @@ export function createUnityBatchRunner(opts: UnityBatchRunnerOptions = {}): Unit
 export interface ModelExportResult {
   ok: boolean;
   count: number;
+  /** Models left out because they failed (see readFailures). Not set when there were none. */
+  failed?: number;
   error?: string;
   logPath: string;
   /** Set when Unity finished but didn't close and Loomwork closed it (the same note checks, tests and builds show). */
@@ -796,6 +948,30 @@ export async function readManifest(dir: string): Promise<ManifestEntry[] | null>
       source,
       ...(typeof r.provider === "string" && r.provider ? { provider: r.provider } : {}),
       ...(typeof r.providerKey === "string" && r.providerKey ? { providerKey: r.providerKey } : {}),
+    });
+  }
+  return out;
+}
+
+/** Reads failures.json: the models an export had to leave out. Empty when it's missing (older exports) or unreadable. */
+export async function readFailures(dir: string): Promise<ModelExportFailure[]> {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(await readFile(join(dir, FAILURES_FILE), "utf8"));
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(raw)) return [];
+  const out: ModelExportFailure[] = [];
+  for (const e of raw) {
+    if (!e || typeof e !== "object") continue;
+    const r = e as Record<string, unknown>;
+    if (typeof r.key !== "string" || !r.key) continue;
+    out.push({
+      key: r.key,
+      source: r.source === "prefab" || r.source === "scene" ? r.source : "code",
+      reason: typeof r.reason === "string" && r.reason ? r.reason : "Unity didn't say why.",
+      ...(typeof r.provider === "string" && r.provider ? { provider: r.provider } : {}),
     });
   }
   return out;
@@ -849,7 +1025,10 @@ export async function exportUnityModels(
     await cleanup?.().catch(() => {});
   }
   const manifest = code === 0 ? await readManifest(outDir) : null;
-  if (manifest) return { ok: true, count: manifest.length, logPath, ...(note ? { note } : {}) };
+  if (manifest) {
+    const failed = (await readFailures(outDir)).length;
+    return { ok: true, count: manifest.length, ...(failed ? { failed } : {}), logPath, ...(note ? { note } : {}) };
+  }
   let log = "";
   try {
     log = await readFile(logPath, "utf8");

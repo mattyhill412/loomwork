@@ -33,9 +33,9 @@ export function png(w, h, pixel) {
 
 /**
  * A low-poly quad (two triangles) as Unity would hand it over: Unity-space positions and UVs, per-vertex colours,
- * one material with a base colour and (optionally) a texture.
+ * one material with a base colour and (optionally) a texture. `extras`: the hierarchy path and material file (wave 17).
  */
-export function texturedQuadGlb({ texture = true, colors = true } = {}) {
+export function texturedQuadGlb({ texture = true, colors = true, extras = false } = {}) {
   const verts = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]];
   const normals = verts.map(() => [0, 0, -1]);
   const uvs = [[0, 0], [1, 0], [1, 1], [0, 1]];
@@ -82,9 +82,9 @@ export function texturedQuadGlb({ texture = true, colors = true } = {}) {
     asset: { version: "2.0", generator: "Loomwork" },
     scene: 0,
     scenes: [{ nodes: [0] }],
-    nodes: [{ name: "Low Poly Tree", mesh: 0 }],
+    nodes: [{ name: "Low Poly Tree", mesh: 0, ...(extras ? { extras: { loomwork: { path: "", index: "" } } } : {}) }],
     meshes: [{ name: "Quad", primitives: [{ attributes, indices, material: 0 }] }],
-    materials: [{ name: "Leaves", pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: 0.5 } }],
+    materials: [{ name: "Leaves", pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: 0.5 }, ...(extras ? { extras: { loomwork: { name: "Leaves", file: "Assets/Art/Leaves.mat" } } } : {}) }],
   };
   if (texture) {
     // Like TextureFor: the image goes in after the mesh data, then the buffer is padded again.

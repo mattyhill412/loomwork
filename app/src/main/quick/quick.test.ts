@@ -15,7 +15,7 @@ import { quickChangeBrief } from "./brief";
 import { manualEditErrors, parseCompileLog } from "./errors";
 import { withLineEndings } from "./files";
 import { mergeMessageFor, parseQuickMerge } from "./labels";
-import { createQuickChanges, EDIT_INTERRUPTED_NOTE, NOTHING_CHANGED, type QuickChangeService } from "./service";
+import { createQuickChanges, EDIT_INTERRUPTED_NOTE, NOTHING_CHANGED, SHOW_MODELS_RUNNING, type QuickChangeService } from "./service";
 import { baseSlug, uniqueSlug } from "./slug";
 
 // Temp repos, the fake claude (scripted reviews, the fake worker) and a fake Unity pack. Never the real claude or Unity.
@@ -142,6 +142,36 @@ describe("slugs", () => {
     expect(b.slug).toBe("edit-make-the-frog-greener-2");
     await waitFor(a.id, ["done"]);
     await waitFor(b.id, ["done"]);
+  });
+});
+
+describe("show models built in code", () => {
+  const coverage = {
+    missing: [{ area: "Enemies", builders: [{ name: "Frog", symbol: "FrogBuilder.Build", path: "Assets/Scripts/FrogBuilder.cs", line: 3, models: 1 }] }],
+    aboutMissing: 1,
+    hasProvider: false,
+  };
+
+  it("starts an ordinary quick-change worker with its own brief, one at a time", async () => {
+    await setup(0);
+    const w = await quick.assetsShowModels({ projectId: project.id, coverage });
+    expect(w).toMatchObject({ waveN: null, bump: "patch", why: "Quick change: Show models built in code" });
+    expect(w.slug).toMatch(/^edit-show-models/);
+    const brief = readFileSync(join(w.worktree, ".task", "BRIEF.md"), "utf8");
+    expect(brief).toContain("# Quick change: Show models built in code");
+    expect(brief).toContain("`FrogBuilder.Build` in `Assets/Scripts/FrogBuilder.cs:3`");
+    await waitFor(w.id, ["done"]);
+    await expect(quick.assetsShowModels({ projectId: project.id, coverage })).rejects.toThrow(SHOW_MODELS_RUNNING);
+    await workers.discard(w.id, "discarded");
+    const again = await quick.assetsShowModels({ projectId: project.id, coverage });
+    await waitFor(again.id, ["done"]);
+  });
+
+  it("refuses where Unity can't run, before starting anything", async () => {
+    await setup(0);
+    pack.runRefusal = () => "No Unity here.";
+    await expect(quick.assetsShowModels({ projectId: project.id, coverage })).rejects.toThrow("No Unity here.");
+    expect(workers.list(project.id)).toEqual([]);
   });
 });
 

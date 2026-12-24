@@ -36,6 +36,7 @@ import { CrashHistoryChannels } from "@shared/wave13"; // crash-history
 import { MemGateChannels } from "@shared/wave13"; // mem-gate
 import { UnityLightChannels } from "@shared/wave13"; // unity-light
 import { RenamedNoteChannels } from "@shared/wave14"; // rebrand
+import { AssetCoverageChannels } from "@shared/wave17"; // asset-coverage
 
 // The renderer's only door to the main process. Append new methods; don't reorder others'.
 const api: GreenlightApi = {
@@ -297,6 +298,9 @@ const api: GreenlightApi = {
   // rebrand: the one-time renamed note
   renamedNote: () => ipcRenderer.invoke(RenamedNoteChannels.get),
   renamedNoteDismiss: () => ipcRenderer.invoke(RenamedNoteChannels.dismiss),
+  // asset-coverage: models built in code that the Assets view doesn't show yet
+  assetsCoverage: (projectId) => ipcRenderer.invoke(AssetCoverageChannels.coverage, projectId),
+  assetsShowModels: (req) => ipcRenderer.invoke(AssetCoverageChannels.showModels, req),
 };
 
 contextBridge.exposeInMainWorld("greenlight", api);

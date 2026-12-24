@@ -1,11 +1,12 @@
 // Parses model bytes (already loaded through assetsFile) into a three.js object. No network: every loader is given the
 // bytes directly. Shared by the 3D viewer and the thumbnails.
-import { Box3, Mesh, type Material, type Object3D, Vector3 } from "three";
+import { Box3, Mesh, type Material, type Object3D, type Texture, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
 import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
 import { ColladaLoader } from "three/addons/loaders/ColladaLoader.js";
 import { PRODUCT_NAME } from "@shared/wave14";
+import type { GlbMaterialExtras, GlbNodeExtras } from "@shared/wave17";
 
 export const VIEWABLE_MODEL_EXTS = new Set(["glb", "gltf", "obj", "fbx", "dae"]);
 
@@ -67,11 +68,41 @@ export function setWireframe(root: Object3D, on: boolean): void {
   });
 }
 
+/**
+ * Where a clicked object sits in the Unity model: its own node's extras, or the nearest parent's (three.js splits a mesh
+ * with several materials into unnamed children). Null for files and for models exported before the paths were kept.
+ */
+export function partOf(o: Object3D | null): GlbNodeExtras | null {
+  for (let at = o; at; at = at.parent) {
+    const x = at.userData.loomwork as Partial<GlbNodeExtras> | undefined;
+    if (typeof x?.path === "string" && typeof x.index === "string") return { path: x.path, index: x.index };
+  }
+  return null;
+}
+
+/** The Unity material behind a three.js one, or null when the model doesn't say. */
+export function unityMaterialOf(m: Material): GlbMaterialExtras | null {
+  const x = m.userData.loomwork as Partial<GlbMaterialExtras> | undefined;
+  return typeof x?.name === "string" ? { name: x.name, ...(typeof x.file === "string" ? { file: x.file } : {}) } : null;
+}
+
+/** Frees a material and its textures (three.js leaves textures to the caller). */
+function disposeMaterial(mat: Material): void {
+  for (const v of Object.values(mat)) {
+    const t = v as Texture | null;
+    if (!t?.isTexture) continue;
+    const image = t.source?.data as { close?: () => void } | null;
+    t.dispose();
+    image?.close?.(); // an ImageBitmap
+  }
+  mat.dispose();
+}
+
 export function disposeModel(root: Object3D): void {
   root.traverse((o) => {
     const m = o as Mesh;
     if (!m.isMesh) return;
     m.geometry?.dispose();
-    for (const mat of Array.isArray(m.material) ? m.material : [m.material]) mat?.dispose();
+    for (const mat of Array.isArray(m.material) ? m.material : [m.material]) if (mat) disposeMaterial(mat);
   });
 }

@@ -15,12 +15,14 @@ import type { Store } from "../store";
 import type { WorkerManagerExt } from "../workers/manager";
 import { readText, resolveCodePath } from "../code/file";
 import { manualEditBrief, quickChangeBrief } from "./brief";
+import { cleanFindings, showModelsBrief } from "./modelsBrief";
 import { manualEditErrors } from "./errors";
 import { changedVsBase, EditRefusedError, pendingPaths, resolveRevertPath, resolveWritePath, revertToDev, writeKeepingLineEndings } from "./files";
 import { quickWhy } from "./labels";
 import { uniqueSlug } from "./slug";
 import { BUMP_ORDER, type Bump } from "@shared/version";
 import { quickBumpsKey } from "@shared/wave9";
+import { SHOW_MODELS_TITLE, type AssetCoverageApi } from "@shared/wave17"; // asset-coverage
 
 export const BASE = "dev";
 export const NOTHING_CHANGED = "There's nothing to test yet: no files changed.";
@@ -63,7 +65,9 @@ export interface QuickChangeDeps {
   emit?: (e: ManualEdit) => void;
 }
 
-export type QuickChangeService = Omit<QuickChangeApi, "onManualEditUpdate">;
+export type QuickChangeService = Omit<QuickChangeApi, "onManualEditUpdate"> & Pick<AssetCoverageApi, "assetsShowModels">;
+
+export const SHOW_MODELS_RUNNING = "Your Claude is already adding the models built in code. Merge that change or throw it away first.";
 
 export function createQuickChanges(deps: QuickChangeDeps): QuickChangeService {
   const { store, workers } = deps;
@@ -306,6 +310,29 @@ export function createQuickChanges(deps: QuickChangeDeps): QuickChangeService {
         bump,
         why: quickWhy("quick change", title),
         brief: quickChangeBrief({ title, instruction: req.instruction, target: t }),
+      });
+    },
+
+    async assetsShowModels(req) {
+      if (!req || typeof req !== "object") throw new EditRefusedError("That request is incomplete.");
+      const p = project(req.projectId);
+      if (p.engine !== "unity") throw new EditRefusedError(`${PRODUCT_NAME} can only show models built in code for Unity projects.`);
+      const refusal = (await deps.enginePackFor(p))?.runRefusal?.();
+      if (refusal) throw new EditRefusedError(refusal);
+      const why = quickWhy("quick change", SHOW_MODELS_TITLE);
+      const over: readonly WorkerState[] = ["merged", "removed", "discarded", "failed"];
+      if (workers.list(p.id).some((w) => w.why === why && !over.includes(w.state))) throw new EditRefusedError(SHOW_MODELS_RUNNING);
+      const slug = await uniqueSlug("edit", SHOW_MODELS_TITLE, (s) => takenSlug(p.id, s));
+      rememberBump(p.id, `task/${slug}`, "patch"); // editor-only code: nothing changes for players
+      return workers.launch(p.id, null, {
+        slug,
+        goal: SHOW_MODELS_TITLE,
+        owns: ["Assets/**/Editor/**"],
+        uses: [],
+        editorSteps: false,
+        bump: "patch",
+        why,
+        brief: showModelsBrief(cleanFindings(req.coverage)),
       });
     },
 

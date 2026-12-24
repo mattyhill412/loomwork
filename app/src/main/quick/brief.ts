@@ -14,7 +14,7 @@ export function quoteExactly(text: string): string {
     .join("\n");
 }
 
-const code = (s: string): string => {
+export const code = (s: string): string => {
   const ticks = Math.max(0, ...[...s.matchAll(/`+/g)].map((m) => m[0].length)) + 1;
   const fence = "`".repeat(ticks);
   return ticks > 1 ? `${fence} ${s} ${fence}` : `${fence}${s}${fence}`;
@@ -97,6 +97,13 @@ export function quickChangeBrief(req: Pick<QuickChangeRequest, "title" | "instru
     "- Scenes, prefabs and ProjectSettings (unless the request clearly needs them; then say so in the report).",
     "- Anything unrelated to this request.",
     "",
+    ...closingLines(),
+  ].join("\n");
+}
+
+/** How every quick change commits and reports. */
+export function closingLines(): string[] {
+  return [
     "## Commits",
     "",
     "- Commit a checkpoint after each meaningful step, with a message starting `wip: `. Checkpoints may skip the check.",
@@ -109,7 +116,7 @@ export function quickChangeBrief(req: Pick<QuickChangeRequest, "title" | "instru
     "**Summary**, **Files**, **Interfaces**, **Commander steps** (or \"None\"), **Testing**, **Version impact**, **Blocked** (\"None\", or only the question you are waiting on), **Follow-ups** (notes and next steps).",
     "If the request is unclear or blocked, write the question under **Blocked** and stop.",
     "",
-  ].join("\n");
+  ];
 }
 
 /** The brief file in a manual edit's copy: there's no agent, but the commander's review reads it for context. */

@@ -36,5 +36,6 @@ export async function renderModelThumb(bytes: Uint8Array, ext: string): Promise<
     return r.domElement.toDataURL("image/png");
   } finally {
     disposeModel(model);
+    r.renderLists.dispose(); // each thumbnail has its own scene
   }
 }

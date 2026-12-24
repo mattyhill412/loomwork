@@ -2,6 +2,7 @@
 import type { Project } from "@shared/ipc";
 import { QuickChangeChannels, type ManualEdit, type QuickChangeRequest } from "@shared/wave7";
 import { isTestLevel } from "@shared/wave9"; // test-speed
+import { AssetCoverageChannels, type ShowModelsRequest } from "@shared/wave17"; // asset-coverage
 import type { Commander } from "../commander";
 import type { EnginePack } from "../contracts";
 import { git } from "../git";
@@ -28,6 +29,10 @@ export function registerQuickIpc(ipc: IpcMainLike, api: QuickChangeService): voi
   ipc.handle(C.launch, (_e, req: unknown) => {
     if (typeof req !== "object" || req === null) throw new Error("req must be an object");
     return api.quickChangeLaunch(req as QuickChangeRequest);
+  });
+  ipc.handle(AssetCoverageChannels.showModels, (_e, req: unknown) => {
+    if (typeof req !== "object" || req === null) throw new Error("req must be an object");
+    return api.assetsShowModels(req as ShowModelsRequest);
   });
   ipc.handle(C.editStart, (_e, projectId: unknown, title: unknown) => api.manualEditStart(str(projectId, "projectId"), str(title, "title")));
   ipc.handle(C.editGet, (_e, w: unknown) => api.manualEditGet(id(w)));

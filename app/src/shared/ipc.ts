@@ -262,3 +262,6 @@ export interface GreenlightApi extends UnityLightApi {}
 // rebrand (wave 14): the one-time "Greenlight Studio is now Loomwork" note after a profile move.
 import type { RenamedNoteApi } from "./wave14";
 export interface GreenlightApi extends RenamedNoteApi {}
+// asset-coverage (wave 17): code that builds models the Assets view doesn't show, and the quick change that adds them.
+import type { AssetCoverageApi } from "./wave17";
+export interface GreenlightApi extends AssetCoverageApi {}

@@ -317,6 +317,9 @@ export function installBridge(over: Partial<GreenlightApi> = {}): MockBridge {
     // rebrand: no renamed note by default (a fresh install)
     renamedNote: vi.fn().mockResolvedValue({ show: false }),
     renamedNoteDismiss: vi.fn().mockResolvedValue(undefined),
+    // asset-coverage
+    assetsCoverage: vi.fn().mockImplementation(async (projectId: string) => ({ projectId, missing: [], aboutMissing: 0, hasProvider: false, readyToExport: false, truncated: false })),
+    assetsShowModels: vi.fn().mockRejectedValue(new Error("not mocked")),
   };
   const complete: GreenlightApi = api; // fails to compile if the bridge grows a method this mock lacks
   Object.assign(complete, over);

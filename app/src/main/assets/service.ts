@@ -8,12 +8,14 @@ import type { AssetExportResult, AssetExportUpdate, AssetFile, AssetIndex } from
 import type { AssetChangePreview } from "@shared/wave7";
 import { ensureIntegrationWorktreeAt, integrationPathFor } from "../commander";
 import type { EnginePack } from "../contracts";
-import { exportUnityModels, createUnityBatchRunner, readManifest, type ManifestEntry, type ModelExportResult } from "../engines/unity/assetExport";
+import { exportUnityModels, createUnityBatchRunner, readFailures, readManifest, type ManifestEntry, type ModelExportResult } from "../engines/unity/assetExport";
 import { git as realGit, type GitClient } from "../git";
 import type { Project, Store, Worker } from "../store";
 import { AssetPathError, readAssetFile, resolveAssetPath } from "./file";
+import { missingModels, scanModelCode } from "./codeScan";
 import { scanAssets } from "./scan";
 import { PRODUCT_NAME } from "@shared/wave14";
+import type { ModelCoverage } from "@shared/wave17";
 
 export const STAGE_PREPARING = "Getting the project ready…";
 export const STAGE_EXPORTING = "Exporting models…";
@@ -50,6 +52,8 @@ export interface AssetsService {
    */
   previewChange(projectId: string, workerId: number, assetPath: string): Promise<AssetChangePreview>;
   previewDir(projectId: string): string;
+  /** What the game's C# seems to build that the exported models don't show. Reads files only: no Unity, no changes. */
+  coverage(projectId: string): Promise<ModelCoverage>;
 }
 
 /** Worker states whose copy can be previewed (the worker has stopped changing it). */
@@ -172,7 +176,7 @@ export function createAssetsService(deps: AssetsServiceDeps): AssetsService {
         await rm(exportDir(p.id), { recursive: true, force: true });
         await rename(fresh, exportDir(p.id));
         const kept = join(exportDir(p.id), "unity-export.log");
-        result = { ok: true, count: r.count, logPath: existsSync(kept) ? kept : r.logPath, finishedAt: now().toISOString(), ...(r.note ? { note: r.note } : {}) };
+        result = { ok: true, count: r.count, ...(r.failed ? { failed: r.failed } : {}), logPath: existsSync(kept) ? kept : r.logPath, finishedAt: now().toISOString(), ...(r.note ? { note: r.note } : {}) };
       }
     } catch (e) {
       result = { ok: false, count: 0, error: e instanceof AssetsError ? e.message : `Something went wrong while exporting: ${message(e)}`, finishedAt: now().toISOString() };
@@ -260,10 +264,13 @@ export function createAssetsService(deps: AssetsServiceDeps): AssetsService {
     if (!r.ok) return { ok: false, count: 0, error: r.error ?? "Unity couldn't export the model.", logPath: r.logPath, finishedAt: finishedAt() };
     const picked = pickEntry(await readManifest(afterDir), dev, file);
     if (!picked) {
+      const failure = (await readFailures(afterDir)).find((f) => f.key === only);
       return {
         ok: false,
         count: 0,
-        error: `Unity didn't find this model in ${w.slug}'s copy. It may have been renamed.`,
+        error: failure
+          ? `Unity couldn't build this model in ${w.slug}'s copy: ${failure.reason}`
+          : `Unity didn't find this model in ${w.slug}'s copy. It may have been renamed.`,
         logPath: r.logPath,
         finishedAt: finishedAt(),
       };
@@ -312,7 +319,25 @@ export function createAssetsService(deps: AssetsServiceDeps): AssetsService {
     async index(projectId) {
       const p = project(projectId);
       const idx = await scanAssets({ projectId: p.id, projectRoot: p.path, exportDir: exportDir(p.id), now });
-      return { ...idx, lastExport: await lastExport(p.id), exporting: running.has(p.id) };
+      return { ...idx, lastExport: await lastExport(p.id), exporting: running.has(p.id), exportFailures: await readFailures(exportDir(p.id)) };
+    },
+
+    async coverage(projectId) {
+      const p = project(projectId);
+      if (p.engine !== "unity") return { projectId: p.id, missing: [], aboutMissing: 0, hasProvider: false, readyToExport: false, truncated: false };
+      const [scan, manifest] = await Promise.all([scanModelCode(p.path), readManifest(exportDir(p.id))]);
+      const failed = await readFailures(exportDir(p.id));
+      const exported = manifest ?? [];
+      // A model that failed isn't missing from the provider: the view lists it with its reason instead.
+      const names = [...exported.map((m) => m.name), ...failed.map((f) => f.key.split("/").at(-1) ?? f.key)];
+      const fromCode = exported.some((m) => m.source === "code") || failed.some((f) => f.source === "code");
+      return {
+        projectId: p.id,
+        ...missingModels(scan, names),
+        hasProvider: scan.hasProvider,
+        readyToExport: scan.hasProvider && !fromCode,
+        truncated: scan.truncated,
+      };
     },
 
     async file(projectId, relPath) {
