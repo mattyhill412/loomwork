@@ -37,6 +37,12 @@ describe("lowerPriority", () => {
     expect(setPriority).toHaveBeenCalledWith(1234, BELOW);
   });
 
+  it("sets it on a Mac too", () => {
+    const { deps, setPriority } = fakeOs("darwin");
+    expect(lowerPriority(1234, deps)).toBe(true);
+    expect(setPriority).toHaveBeenCalledWith(1234, BELOW);
+  });
+
   it("does nothing elsewhere or without a real pid (failed spawn)", () => {
     const { deps, setPriority } = fakeOs("linux");
     expect(lowerPriority(1234, deps)).toBe(false);

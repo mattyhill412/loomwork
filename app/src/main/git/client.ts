@@ -19,12 +19,20 @@ import {
   type Worktree,
 } from "./parse";
 import { PRODUCT_NAME } from "@shared/wave14";
+import { desktopOs } from "@shared/wave16";
+import { pathPending } from "../paths/shellPath";
+import { resolveGit } from "./macGit";
 
 let defaultGitPath = "git";
 
-/** Shown when git can't be started at all. */
-export const GIT_MISSING_MESSAGE =
+const GIT_MISSING_WINDOWS =
   `Git isn't installed, or isn't on PATH. Install Git for Windows (https://git-scm.com/download/win), then restart ${PRODUCT_NAME}.`;
+const GIT_MISSING_MAC = "Git isn't installed. Open Terminal, run xcode-select --install and follow the steps, then try again.";
+
+export const gitMissingMessage = (platform: string): string => (desktopOs(platform) === "mac" ? GIT_MISSING_MAC : GIT_MISSING_WINDOWS);
+
+/** Shown when git can't be started at all. */
+export const GIT_MISSING_MESSAGE = gitMissingMessage(process.platform);
 
 /** Sets the git executable used by clients created without an explicit `gitPath`. */
 export function setGitExecutable(path: string): void {
@@ -66,13 +74,12 @@ function arg(value: string, what: string): string {
 export class GitClient {
   readonly repoPath: string;
   private readonly gitPath: string;
-  private readonly env: NodeJS.ProcessEnv;
+  private readonly extraEnv: Record<string, string>;
 
   constructor(repoPath: string, opts: GitOptions = {}) {
     this.repoPath = resolve(repoPath);
     this.gitPath = opts.gitPath ?? defaultGitPath;
-    this.env = {
-      ...process.env,
+    this.extraEnv = {
       // Never block on a credential or editor prompt, and keep messages in English for parsing.
       GIT_TERMINAL_PROMPT: "0",
       GIT_MERGE_AUTOEDIT: "no",
@@ -83,12 +90,27 @@ export class GitClient {
 
   /** Runs git and returns the exit code and output without throwing on a non-zero exit. */
   exec(args: string[]): Promise<RunResult> {
+    if (process.platform !== "darwin") return this.start(this.gitPath, args);
+    return this.execOnMac(args);
+  }
+
+  /** Waits for PATH, and never starts the /usr/bin/git stub (it opens an install dialog every time). */
+  private async execOnMac(args: string[]): Promise<RunResult> {
+    await pathPending();
+    const path = await resolveGit(this.gitPath);
+    if (path !== null) return this.start(path, args);
+    const e = new GitError([this.gitPath, ...args], null, GIT_MISSING_MESSAGE);
+    e.message = GIT_MISSING_MESSAGE;
+    throw e;
+  }
+
+  private start(gitPath: string, args: string[]): Promise<RunResult> {
     const full = ["-c", "core.quotepath=false", ...args];
     return new Promise((res, rej) => {
       execFile(
-        this.gitPath,
+        gitPath,
         full,
-        { cwd: this.repoPath, env: this.env, maxBuffer: 256 * 1024 * 1024, windowsHide: true, encoding: "utf8" },
+        { cwd: this.repoPath, env: { ...process.env, ...this.extraEnv }, maxBuffer: 256 * 1024 * 1024, windowsHide: true, encoding: "utf8" },
         (err, stdout, stderr) => {
           if (!err) return res({ code: 0, stdout, stderr });
           const code = (err as { code?: unknown }).code;

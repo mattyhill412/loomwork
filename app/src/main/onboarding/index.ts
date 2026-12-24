@@ -12,6 +12,8 @@ import { checkSignedIn } from "../agents/auth";
 import { execCapture, killTree, type ClaudeCommand } from "../agents/exec";
 import { findClaude } from "../agents/findClaude";
 import { LineSplitter, parseLine } from "../agents/parser";
+import { ownTree, TREE_SPAWN } from "../agents/processTree";
+import { resolveGit } from "../git/macGit";
 import { explainAgentFailure } from "./explain";
 import { INSTALL_CLAUDE_FIX, INSTALL_GIT_FIX, SIGN_IN_FIX } from "./fixes";
 import { PRODUCT_NAME } from "@shared/wave14";
@@ -57,7 +59,9 @@ const AUTH_LABEL: Record<string, string> = {
 export const authLabel = (m: string | undefined): string | undefined => (m ? (AUTH_LABEL[m] ?? m) : undefined);
 
 async function defaultGitVersion(): Promise<string | null> {
-  const r = await execCapture("git", ["--version"], { timeoutMs: 10_000 });
+  const git = await resolveGit("git");
+  if (git === null) return null;
+  const r = await execCapture(git, ["--version"], { timeoutMs: 10_000 });
   return r.code === 0 ? r.stdout.trim() || null : null;
 }
 
@@ -82,7 +86,9 @@ export function runTestPrompt(
       env: { ...process.env, ...cmd.env },
       windowsHide: true,
       stdio: ["pipe", "pipe", "pipe"],
+      ...TREE_SPAWN,
     });
+    ownTree(child);
     const timer = setTimeout(() => {
       timedOut = true;
       killTree(child.pid, () => child.kill());
