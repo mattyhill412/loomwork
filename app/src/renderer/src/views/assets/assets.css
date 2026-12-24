@@ -69,9 +69,9 @@ ul.notice-list { gap: 4px; }
 .checker { background-color: var(--panel-2); background-image: linear-gradient(45deg, var(--line) 25%, transparent 25%), linear-gradient(-45deg, var(--line) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--line) 75%), linear-gradient(-45deg, transparent 75%, var(--line) 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0; }
 
 /* Viewer: the stage is an inset frame with the title, controls and hint over it. */
-.viewer { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; min-width: 0; background: var(--panel); }
+.viewer { display: grid; grid-template-rows: minmax(0, 1fr) fit-content(55%); min-height: 0; min-width: 0; background: var(--panel); }
 .viewer { container-type: inline-size; }
-.viewer:has(> .changes-bar) { grid-template-rows: auto minmax(0, 1fr) auto; }
+.viewer:has(> .changes-bar) { grid-template-rows: auto minmax(0, 1fr) fit-content(55%); }
 .viewer-work { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; min-width: 0; outline: none; }
 .viewer-work:focus-visible { outline: none; } /* only holds the focus for Ctrl+Z */
 .viewer > .viewer-stage, .viewer-work > .viewer-stage { margin: 14px 14px 0; border: 1px solid var(--line); border-radius: var(--radius-lg); }
@@ -90,8 +90,7 @@ ul.notice-list { gap: 4px; }
 .viewer-title b { font-family: var(--display); font-size: 18px; font-weight: 600; }
 .viewer-ctrls { position: absolute; right: 12px; top: 12px; display: flex; gap: 8px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 10px; align-items: center; font-size: 12px; box-shadow: 0 4px 14px rgb(11 13 30 / .08); }
 .viewer-ctrls label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
-.viewer-info { background: var(--panel); padding: 14px 18px 16px; }
-.viewer-info:has(.change-area > *) { max-height: 58vh; overflow: auto; }
+.viewer-info { background: var(--panel); padding: 14px 18px 16px; min-height: 0; overflow: auto; }
 .viewer-info dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; }
 .viewer-info dt { color: var(--muted); }
 .viewer-info dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
