@@ -1,6 +1,7 @@
 // WorkerManager: the in-app version of tools/agents/new-task.ps1, status.ps1 and remove-task.ps1.
 // One worker = one task branch off dev, in its own worktree, with one `claude -p` agent (no MCP).
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import type { SQLInputValue } from "node:sqlite";
 import type { AgentEvent, Project } from "@shared/ipc";
@@ -491,7 +492,7 @@ export function createWorkerManager(deps: WorkerManagerDeps): WorkerManagerExt {
     const repo = deps.git(proj.path);
     if (wt !== "" && existsSync(wt)) {
       await repo.exec(["worktree", "remove", "--force", wt]);
-      if (existsSync(wt) && isInside(worktreeRoot, wt)) rmSync(wt, { recursive: true, force: true, maxRetries: 5 });
+      if (existsSync(wt) && isInside(worktreeRoot, wt)) await rm(wt, { recursive: true, force: true, maxRetries: 5 });
     }
     await repo.worktreePrune();
     if (await repo.branchExists(branch)) await repo.run(["branch", "-D", branch]);
@@ -587,7 +588,7 @@ export function createWorkerManager(deps: WorkerManagerDeps): WorkerManagerExt {
       await repo.worktreeRemove(w.worktree, { force: true });
       // Leftover ignored folders on Windows. Only ever delete inside our own worktree root.
       if (existsSync(w.worktree) && isInside(worktreeRoot, w.worktree)) {
-        rmSync(w.worktree, { recursive: true, force: true, maxRetries: 5 });
+        await rm(w.worktree, { recursive: true, force: true, maxRetries: 5 }); // a Unity Library takes a while: don't block
       }
     }
     await repo.worktreePrune();

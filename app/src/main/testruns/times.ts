@@ -168,7 +168,13 @@ export function testTimes(db: DatabaseSync, projectId: string, top = 20): TestTi
   const latestId = runs[runs.length - 1]!.runId;
   const latest = rows.filter((r) => r.run_id === latestId);
   const earlier = new Map<string, number[]>();
-  for (const r of rows) if (r.run_id !== latestId) earlier.set(keyOf(r), [...(earlier.get(keyOf(r)) ?? []), r.seconds]);
+  for (const r of rows) {
+    if (r.run_id === latestId) continue;
+    const k = keyOf(r);
+    const times = earlier.get(k);
+    if (times) times.push(r.seconds);
+    else earlier.set(k, [r.seconds]);
+  }
   const slowest: SlowTestTime[] = [...latest]
     .sort((a, b) => b.seconds - a.seconds || a.name.localeCompare(b.name))
     .slice(0, top)

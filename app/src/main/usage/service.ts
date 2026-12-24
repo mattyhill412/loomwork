@@ -2,8 +2,9 @@
 // answers UsageApi calls. Usage data stays in the local DB; nothing is sent anywhere.
 import type { DatabaseSync } from "node:sqlite";
 import type { UsageApi, UsageRange, UsageReport, UsageRunTag, UsageSettings, UsageSummary } from "@shared/wave8";
+import type { StoredEntry } from "./repo";
 import type { UsagePauseState, UsagePlusApi } from "@shared/wave9";
-import { buildReport, DEFAULT_USAGE_SETTINGS, durationText, pauseState, sanitizeSettings, summarize, waveUsage, type AggregateInput } from "./aggregate";
+import { buildReport, DEFAULT_USAGE_SETTINGS, durationText, pauseState, rangeStart, sanitizeSettings, summarize, waveUsage, type AggregateInput } from "./aggregate";
 import { setLaunchGate, type LaunchGate } from "./gate";
 import { listLogFiles, logProjectOf, readAppended, type UsageEntry } from "./logs";
 import { usageRepo } from "./repo";
@@ -56,15 +57,15 @@ export function createUsageService(deps: UsageServiceDeps): UsageService {
 
   const settings = (): UsageSettings => sanitizeSettings({ ...DEFAULT_USAGE_SETTINGS, ...(deps.settings.get<UsageSettings>(USAGE_SETTINGS_KEY) ?? {}) });
 
-  const input = (): AggregateInput => ({
-    entries: repo.entries(),
-    tags: new Map(repo.tags().map((t) => [t.sessionId, t])),
+  const inputOf = (entries: StoredEntry[], tags: UsageRunTag[], at: number): AggregateInput => ({
+    entries,
+    tags: new Map(tags.map((t) => [t.sessionId, t])),
     settings: settings(),
-    now: now().getTime(),
+    now: at,
   });
 
   const summary = (): UsageSummary =>
-    summarize(input(), {
+    summarize(inputOf(repo.entries(), repo.tags(), now().getTime()), {
       ...(scannedAt ? { scannedAt } : {}),
       ...(logsMissing ? { logsMissing: true } : {}),
       ...(deps.logsDir ? { logsDir: deps.logsDir } : {}),
@@ -79,10 +80,11 @@ export function createUsageService(deps: UsageServiceDeps): UsageService {
   const liveReason = (p: UsagePauseState): string | undefined =>
     p.paused && p.resetsAt ? `Waiting: your usage is near your 5-hour line. Resets in ${durationText(Date.parse(p.resetsAt) - now().getTime())}.` : p.reason;
 
-  function checkPause(): UsagePauseState {
+  /** `fresh`: a summary the caller just made, so the entries aren't read twice. */
+  function checkPause(fresh?: UsageSummary): UsagePauseState {
     const s = settings();
     // Only worth reading the entries when the setting is on.
-    const next = s.pauseNearLine ? pauseState(summary(), s, now().getTime()) : { paused: false };
+    const next = s.pauseNearLine ? pauseState(fresh ?? summary(), s, now().getTime()) : { paused: false };
     const changed = next.paused !== pause.paused || next.resetsAt !== pause.resetsAt;
     pause = next;
     if (pauseTimer) clearTimeout(pauseTimer);
@@ -152,8 +154,9 @@ export function createUsageService(deps: UsageServiceDeps): UsageService {
     if (running) return running;
     running = scanOnce()
       .then((changed) => {
-        if (changed) deps.emit?.(summary());
-        checkPause();
+        const fresh = changed && deps.emit ? summary() : undefined;
+        if (fresh) deps.emit?.(fresh);
+        checkPause(fresh);
         return changed;
       })
       .finally(() => {
@@ -185,13 +188,14 @@ export function createUsageService(deps: UsageServiceDeps): UsageService {
       pauseTimer = null;
     },
     gate,
-    checkPause,
+    checkPause: () => checkPause(),
     async usagePause() {
       return pause.paused ? { ...pause, reason: liveReason(pause) } : { paused: false };
     },
     async usageForWave(projectId: string, waveN: number) {
       if (typeof projectId !== "string" || !Number.isInteger(waveN)) throw new Error("usageForWave needs a project id and a wave number");
-      return waveUsage(input(), projectId, waveN);
+      const { entries, tags } = repo.forWave(projectId, waveN);
+      return waveUsage(inputOf(entries, tags, now().getTime()), projectId, waveN);
     },
     scan,
     saveTag: (t) => repo.saveTag(t),
@@ -200,7 +204,10 @@ export function createUsageService(deps: UsageServiceDeps): UsageService {
     },
     async usageReport(range: UsageRange): Promise<UsageReport> {
       const r: UsageRange = range === "today" || range === "7d" || range === "30d" || range === "all" ? range : "7d";
-      return buildReport(input(), r, deps.projectName ?? (() => undefined));
+      const at = now().getTime();
+      const from = rangeStart(r, at);
+      const entries = repo.entries(from === undefined ? undefined : new Date(from).toISOString());
+      return buildReport(inputOf(entries, repo.tags(), at), r, deps.projectName ?? (() => undefined));
     },
     async usageRescan() {
       if (running) await running.catch(() => false);
@@ -222,8 +229,9 @@ export function createUsageService(deps: UsageServiceDeps): UsageService {
           await scan();
         })().catch(() => {});
       }
-      deps.emit?.(summary());
-      checkPause();
+      const fresh = deps.emit ? summary() : undefined;
+      if (fresh) deps.emit?.(fresh);
+      checkPause(fresh);
       return next;
     },
   };
