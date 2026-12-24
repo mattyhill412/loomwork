@@ -1,0 +1,9 @@
+Initialize engine version: 6000.0.0f1
+[ScriptCompilation] Requested script compilation
+Assets/Game/Scripts/Player.cs(12,5): error CS0103: The name 'speed' does not exist in the current context
+Assets/Game/Scripts/Player.cs(12,5): error CS0103: The name 'speed' does not exist in the current context
+  Assets/Game/Scripts/Tower.cs(3,1): error CS1002: ; expected
+Assets/Game/Scripts/Enemy.cs(4,7): warning CS0414: The field 'Enemy.hp' is assigned but its value is never used
+error CS2001: Source file 'Missing.cs' could not be found.
+Scripts have compiler errors.
+Aborting batchmode due to failure:

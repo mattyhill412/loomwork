@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="3" result="Passed" total="3" passed="3" failed="0" inconclusive="0" skipped="0">
+  <test-suite type="TestFixture" name="ScoreTests" fullname="Game.Tests.ScoreTests" result="Passed">
+    <test-case id="1" name="A" fullname="Game.Tests.ScoreTests.A" result="Passed" />
+    <test-case id="2" name="B" fullname="Game.Tests.ScoreTests.B" result="Passed" />
+    <test-case id="3" name="C" fullname="Game.Tests.ScoreTests.C" result="Passed" />
+  </test-suite>
+</test-run>

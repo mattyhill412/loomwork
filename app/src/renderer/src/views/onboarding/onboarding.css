@@ -1,0 +1,21 @@
+/* First-run onboarding (views/onboarding): a full window with an indigo band at the top (the frame colour) and the
+   setup card over it. Moved out of views/views.css in wave 15 (polish-b) and restyled for the Loomwork theme.
+   The check rows and fix steps come from views/projectSetup/projectSetup.css. */
+.onboarding { height: 100vh; overflow: auto; padding: 0 16px 40px; background: linear-gradient(var(--frame) 0 220px, var(--bg) 220px); }
+.onb-card { max-width: 640px; margin: 72px auto 0; display: grid; gap: 14px; padding: 28px 32px 24px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-xl); box-shadow: 0 18px 50px rgb(11 13 30 / .18); }
+.onb-card > p { font-size: 14px; margin: 0; }
+.onb-brand { display: flex; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.onb-brand svg { width: 30px; height: 30px; }
+.onb-name { font-family: var(--display); font-weight: 700; font-size: 17px; letter-spacing: .2px; }
+.onb-step { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
+.onb-progress { display: inline-flex; gap: 4px; }
+.onb-progress i { width: 26px; height: 4px; border-radius: 999px; background: var(--line); }
+.onb-progress i.on { background: var(--accent); }
+.onb-card h2 { font-size: 28px; margin-top: -4px; }
+.onb-card h3 { font-size: 15px; }
+.onb-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--line); }
+.onb-actions .btn { min-height: 36px; padding: 0 16px; font-size: 13.5px; }
+.onb-ok { color: var(--ok); background: var(--ok-bg); border-radius: var(--radius); padding: 10px 12px; font-weight: 600; }
+.onb-fail { display: grid; gap: 6px; background: var(--bad-bg); border-radius: var(--radius); padding: 10px 12px; }
+.onb-fail .error { margin: 0; font-weight: 600; }
+.onb-skip { font-size: 13px; }

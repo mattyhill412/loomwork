@@ -1,0 +1,7 @@
+Initialize engine version: 6000.0.0f1
+Package Manager: resolving packages
+An error occurred while resolving packages:
+  Project has invalid dependencies:
+    com.example.thing: Error when executing git command. git: command not found
+NullReferenceException: Object reference not set to an instance of an object
+Exiting without the bug reporter.

@@ -1,0 +1,12 @@
+/* Welcome (shell/Welcome): shown while there are no projects. Moved out of views/views.css in wave 15 (polish-b)
+   and restyled for the Loomwork theme: a card with the mark, the eyebrow and title, three steps. */
+.welcome { width: min(560px, 100%); margin: 6vh auto 0; display: grid; gap: 12px; justify-items: center; text-align: center; padding: 36px 36px 26px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-xl); }
+.welcome-mark { display: grid; place-items: center; margin-bottom: 2px; }
+.welcome-mark svg { width: 52px; height: 52px; }
+.welcome h2 { font-size: 28px; }
+.welcome-steps { list-style: none; margin: 6px 0 8px; padding: 0; display: grid; gap: 8px; width: 100%; text-align: left; }
+.welcome-steps li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; align-items: start; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--panel-2); }
+.welcome-steps li > span:last-child { display: grid; gap: 1px; }
+.welcome-steps b { font-size: 13.5px; font-weight: 600; }
+.welcome-n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-family: var(--display); font-weight: 600; font-size: 12.5px; }
+.welcome-foot { margin-top: 6px; }

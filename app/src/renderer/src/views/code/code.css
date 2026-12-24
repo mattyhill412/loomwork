@@ -1,0 +1,100 @@
+/* Code view (views/code): header strip, file tree, code panel, edit bar, test stepper and "What does this do?".
+   Moved out of views/views.css in wave 15 (polish-b) and restyled for the Loomwork theme (docs/design/loomwork-theme.md).
+   Only theme tokens; the code itself sits on --inset in the mono font with the --syn-* colours. */
+
+/* Layout: the header strip above draggable, collapsible columns (SplitPane). */
+.code-view-real { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
+.code-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.code-split { flex: 1; min-height: 0; height: 100%; }
+.code-split .code-tree { border-right: 0; height: 100%; }
+.code-split .code-explain { border-left: 0; border-top: 0; height: 100%; }
+.code-split .codebox { height: 100%; }
+
+/* File tree */
+.code-tree { border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; gap: 10px; padding: 14px 10px; min-height: 0; overflow: hidden; }
+.code-tree > .muted { padding: 0 6px; }
+.code-tree-empty { padding: 0 6px; }
+.code-folders, .code-files { list-style: none; margin: 0; padding: 0; }
+.code-folders { overflow: auto; min-height: 0; display: grid; gap: 1px; align-content: start; }
+.code-folder-head { width: 100%; min-height: 28px; border: 0; background: none; color: inherit; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 4px 8px; border-radius: var(--radius); text-align: left; font-size: 12.5px; font-weight: 600; }
+.code-folder-head:hover { background: var(--panel-2); }
+.code-caret { color: var(--muted); font-size: 11px; }
+.code-folder-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.code-folder-count { color: var(--muted); font-family: var(--mono); font-size: 11px; font-weight: 500; }
+.code-files { padding-left: 18px; display: grid; gap: 1px; }
+.code-file { position: relative; width: 100%; min-height: 26px; border: 0; background: none; color: inherit; text-align: left; padding: 3px 8px; border-radius: var(--radius); font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.code-file:hover { background: var(--panel-2); }
+.code-file.active { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+.code-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); margin-left: 6px; vertical-align: middle; }
+
+/* Code panel: path bar, then the code on the inset background. */
+.codebox { display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
+.codebox > .code-lines { flex: 1 1 auto; }
+.codebox > .code-tools { flex: none; }
+.code-tools { display: flex; align-items: center; gap: 12px; padding: 7px 14px; border-bottom: 1px solid var(--line); background: var(--panel); font-size: 12px; color: var(--muted); min-height: 44px; }
+.code-path { color: var(--fg); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.code-lines { overflow: auto; padding: 10px 0 40px; background: var(--inset); color: var(--fg); font-family: var(--mono); font-size: 12.5px; line-height: 1.65; min-height: 0; }
+.code-lines .cl { display: grid; grid-template-columns: 52px 24px max-content; min-width: 100%; }
+.code-lines .ln { text-align: right; color: var(--muted); padding-right: 4px; user-select: none; font-variant-numeric: tabular-nums; }
+.code-lines .mk { display: grid; place-items: center; user-select: none; font-family: var(--sans); font-size: 10px; font-weight: 700; }
+.code-lines .mk span { background: var(--accent); color: var(--accent-fg); border-radius: 50%; width: 16px; height: 16px; display: grid; place-items: center; }
+.code-lines .tx { white-space: pre; padding-right: 24px; }
+.code-lines .cl.hl { background: var(--hl); }
+.code-lines ::selection { background: var(--sel); }
+.code-empty, .code-lines > .code-explain-error { margin: 24px; font-family: var(--sans); }
+.code-empty b { color: var(--fg); font-family: var(--display); font-size: 15px; font-weight: 600; }
+.code-lines .hljs-keyword, .code-lines .hljs-built_in, .code-lines .hljs-meta, .code-lines .hljs-selector-tag, .code-lines .hljs-literal { color: var(--syn-kw); }
+.code-lines .hljs-string, .code-lines .hljs-regexp, .code-lines .hljs-attr, .code-lines .hljs-symbol { color: var(--syn-str); }
+.code-lines .hljs-number { color: var(--syn-num); }
+.code-lines .hljs-type, .code-lines .hljs-title, .code-lines .hljs-class, .code-lines .hljs-name, .code-lines .hljs-section, .code-lines .hljs-selector-class { color: var(--syn-type); }
+.code-lines .hljs-comment, .code-lines .hljs-quote, .code-lines .hljs-doctag { color: var(--syn-com); font-style: italic; }
+.code-lines .hljs-emphasis { font-style: italic; }
+.code-lines .hljs-strong { font-weight: 700; }
+
+/* CodeMirror editor (the theme in CodeEditor.tsx uses the same tokens). */
+.code-editor-wrap { flex: 1 1 auto; min-height: 0; overflow: hidden; background: var(--inset); }
+.code-editor { height: 100%; }
+.code-editor .cm-editor { height: 100%; }
+
+/* "What does this do?" */
+.code-explain { border-left: 1px solid var(--line); background: var(--panel); display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.code-explain-head { padding: 16px 18px 14px; display: grid; gap: 8px; border-bottom: 1px solid var(--line); }
+.code-explain-head > .label { color: var(--terra-text); letter-spacing: .08em; }
+.code-explain-head h3 { font-size: 16px; }
+.code-explain-go { display: flex; align-items: center; gap: 10px; }
+.code-explain-body { overflow: auto; padding: 16px 18px; font-size: 13.5px; line-height: 1.55; }
+.code-explain-result { display: grid; gap: 12px; justify-items: start; }
+.code-explain-error { color: var(--bad); margin: 0; }
+.code-highlights { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; width: 100%; }
+.code-highlights li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; padding: 8px; border-radius: var(--radius); border: 1px solid transparent; }
+.code-highlights li.active { background: var(--hl); border-color: var(--line); }
+.code-hl-n { width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: var(--accent-fg); font-size: 10px; font-weight: 700; display: grid; place-items: center; margin-top: 1px; }
+.code-explain .linkish { border: 0; background: none; padding: 0; color: var(--accent); font-family: var(--mono); font-size: 11.5px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+
+/* Edit bar, changed files and the test stepper */
+.code-editbar { padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--panel-2); display: grid; gap: 8px; flex: none; }
+.code-editbar-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.code-editbar-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 100%; font-family: var(--display); font-size: 14px; }
+.code-editbar-note { margin: 0; }
+.code-changed-list { list-style: none; margin: 0; padding: 6px 10px; display: grid; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); max-height: 30vh; overflow: auto; }
+.code-view-real .linkish { border: 0; background: none; padding: 0; color: var(--accent); font-size: 12px; text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; overflow-wrap: anywhere; }
+.code-run { flex: none; max-height: 40%; overflow: auto; border-bottom: 1px solid var(--line); background: var(--panel); }
+.code-stepper { list-style: none; margin: 0; padding: 12px 14px; display: grid; gap: 10px; font-size: 13px; }
+.code-step { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: start; }
+.code-step.pending { color: var(--muted); }
+.code-step-icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: 11px; font-weight: 700; background: var(--idle-bg); color: var(--idle); }
+.code-step.running .code-step-icon { background: var(--accent-soft); }
+.code-step.done .code-step-icon { color: var(--ok); background: var(--ok-bg); }
+.code-step.failed .code-step-icon { color: var(--bad); background: var(--bad-bg); }
+.code-step-body { display: grid; gap: 4px; min-width: 0; }
+.code-step-detail { display: grid; gap: 6px; }
+.code-errors, .code-test-counts { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 12px; }
+.code-errors .mono { font-family: var(--mono); }
+.code-review summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+.code-resume { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--info-bg); color: var(--fg); font-size: 13px; }
+.card.code-merged { margin: 12px 14px; border-color: var(--ok); }
+.code-merged p { margin: 0; }
+.code-save { color: var(--muted); white-space: nowrap; }
+.code-save.error { color: var(--bad); white-space: normal; }
+.code-field { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+.code-field input { font-weight: 400; }

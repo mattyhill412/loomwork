@@ -1,0 +1,7 @@
+node_modules/
+app/out/
+app/dist/
+.task/
+*.log
+.claude/settings.local.json
+.claude/worktrees/

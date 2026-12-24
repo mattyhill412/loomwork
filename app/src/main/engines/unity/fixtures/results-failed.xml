@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="4" result="Failed(Child)" total="4" passed="2" failed="1" inconclusive="0" skipped="1" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-20 10:00:00Z" end-time="2026-11-20 10:00:02Z" duration="2.1">
+  <test-suite type="TestSuite" id="1000" name="Game" fullname="Game" result="Failed" total="4" passed="2" failed="1" skipped="1">
+    <test-suite type="TestFixture" id="1001" name="ScoreTests" fullname="Game.Tests.ScoreTests" result="Failed">
+      <test-case id="1002" name="AddsPoints" fullname="Game.Tests.ScoreTests.AddsPoints" result="Passed" duration="0.01" />
+      <test-case id="1003" name="ResetsToZero" fullname="Game.Tests.ScoreTests.ResetsToZero" result="Passed" duration="0.01">
+        <output><![CDATA[log line]]></output>
+      </test-case>
+      <test-case id="1004" name="Caps &lt;100&gt;" fullname="Game.Tests.ScoreTests.Caps(100)" result="Failed" duration="0.02">
+        <failure>
+          <message><![CDATA[  Expected: 100
+  But was:  150
+]]></message>
+          <stack-trace><![CDATA[at Game.Tests.ScoreTests.Caps () [0x00000] in Assets/Game/Tests/ScoreTests.cs:30]]></stack-trace>
+        </failure>
+      </test-case>
+      <test-case id="1005" name="Slow" fullname="Game.Tests.ScoreTests.Slow" result="Skipped" label="Ignored" duration="0">
+        <reason><message><![CDATA[too slow]]></message></reason>
+      </test-case>
+    </test-suite>
+  </test-suite>
+</test-run>

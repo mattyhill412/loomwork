@@ -1,0 +1,93 @@
+/* Wave 2 views (design doc, workers, history, settings), ported from the prototype. Uses the tokens in shell/theme.css. */
+.small { font-size: 12.5px; }
+.error { color: var(--bad); font-size: 13px; }
+.hint { font-size: 13px; background: var(--warn-bg); border-radius: var(--radius); padding: 8px 10px; }
+.card p { font-size: 13px; }
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.crumb-path { max-width: 34ch; overflow: hidden; }
+.crumb-path span { overflow: hidden; text-overflow: ellipsis; }
+.proj-none { padding: 4px 8px; font-size: 13px; }
+/* Shared helpers used by several views: a text button that reads like a link, and the small spinner. */
+.linklike { border: 0; background: none; padding: 0; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.linklike:disabled { opacity: .45; cursor: not-allowed; }
+.code-spinner { display: inline-block; width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--accent); animation: code-spin .8s linear infinite; flex: none; }
+@keyframes code-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .code-spinner { animation-duration: 2.4s; } }
+/* The page header as a strip above full-height views (Code, Assets). */
+.view-strip { flex: none; padding: 18px 26px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.view-strip .page-head-title { font-size: 22px; }
+.view-strip .page-head-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1100px) { .view-strip { padding: 14px 20px 12px; } }
+
+/* Shared by several views: save status line and progress bars (the Design doc's own rules are in views/doc/doc.css) */
+.saved { font-size: 12px; color: var(--muted); }
+.bar { height: 6px; border-radius: 3px; background: var(--idle-bg); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.bar.indeterminate i { width: 35%; animation: slide 1.4s ease-in-out infinite; }
+@keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+@media (prefers-reduced-motion: reduce) { .bar.indeterminate i { animation: none; width: 100%; opacity: .5; } }
+
+/* Modals (shell/Modal) and the option buttons, chips and check lists the Plan modal shares with Release and Usage. Plan-only rules are in views/doc/doc.css. */
+.scrim { position: fixed; inset: 0; display: grid; place-items: center; z-index: 20; padding: 24px; }
+.modal { width: min(860px, 100%); max-height: 90vh; overflow: auto; display: grid; }
+.modal:focus { outline: none; }
+.modal-head { padding: 18px 22px 12px; border-bottom: 1px solid var(--line); display: grid; gap: 4px; }
+.modal-body { padding: 16px 22px; display: grid; gap: 12px; }
+.modal-foot { padding: 12px 22px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; align-items: center; }
+.q-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.opt { border: 1px solid var(--line); background: var(--panel-2); border-radius: 6px; padding: 4px 9px; font-size: 12.5px; text-align: left; }
+.opt:hover { border-color: var(--accent); }
+.opt.chosen { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.opt .rec { color: var(--muted); font-weight: 400; }
+.chip.bump { color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); }
+.checks { display: grid; gap: 6px; padding: 12px; border-radius: var(--radius-md); background: var(--panel-2); }
+.checks div { display: flex; gap: 8px; font-size: 13px; align-items: baseline; }
+.checks .k { flex: none; font-weight: 700; width: 16px; text-align: center; }
+.checks .ok-k { color: var(--ok); }
+.checks .info-k { color: var(--info); }
+.checks .warn-k { color: var(--warn); }
+
+/* Stat tiles (Usage; the Workers view styles its own in views/workers/workers.css) and card rows shared with Assets and Testing */
+.meters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.meter { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 12px 14px; display: grid; gap: 6px; }
+.meter .val { font-family: var(--display); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.worker-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.worker-top h3 { font-family: var(--mono); font-size: 14px; }
+.worker-top h4 { font-size: 13px; margin: 0; }
+.worker-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.blocked-box { background: var(--warn-bg); color: var(--fg); border-radius: var(--radius); padding: 10px; display: grid; gap: 8px; font-size: 13px; }
+.blocked-box textarea { font: inherit; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 6px 8px; resize: vertical; }
+.check { display: grid; gap: 6px; }
+
+
+@media (max-width: 1200px) {
+  .meters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+
+/* releases: the label + input field, also used by projectSetup/GithubRepo (the Release view's rules are in views/publish/publish.css) */
+.release-field { display: grid; gap: 4px; max-width: 260px; }
+.release-field input { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel-2); color: var(--fg); padding: 6px 9px; font-size: 14px; }
+.release-field input[aria-invalid="true"] { border-color: var(--bad); }
+
+/* polish: inline project rename in the project switcher */
+.proj-rename { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: center; padding: 6px 8px; }
+.proj-rename input { width: 100%; border: 1px solid var(--accent); border-radius: var(--radius-sm); background: var(--panel); color: var(--fg); padding: 5px 8px; font: inherit; font-size: 13px; }
+.proj-rename-error { grid-column: 1 / -1; margin: 0; font-size: 12px; }
+
+/* git-extras: the paths list, also used by projectSetup/GithubRepo */
+.release-uncommitted { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.release-uncommitted li { display: flex; align-items: center; gap: 8px; font-size: 13px; min-width: 0; }
+.release-uncommitted .git-path { flex: 1; }
+/* layout: SplitPane tweaks for the Design, Research and Git views (shell/layout SplitPane) */
+.doc-split, .chat-split { height: 100%; }
+.split .waves, .split .commander, .split .chat-list { border: 0; } /* the dividers draw the lines */
+.split .commander { max-height: none; }
+.git-split { align-items: flex-start; }
+.git-tabs { flex-wrap: wrap; }
+@media (max-width: 1200px) {
+  .git-split > .split-gutter { display: none; }
+  .git-split > .split-pane { flex: 1 1 auto !important; }
+  .git-split > .split-pane:not(.active) { display: none; }
+}
+

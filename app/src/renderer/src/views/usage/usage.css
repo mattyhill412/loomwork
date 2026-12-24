@@ -1,0 +1,99 @@
+/* Usage (views/usage) and its pieces used elsewhere: the status-bar chip, per-wave cost, the plan form and the pause note.
+   Moved out of views/views.css in wave 15 (polish-b) and restyled for the Loomwork theme (docs/design/loomwork-theme.md).
+   Model colours follow the spec's palette (accent, gold, ok, terra, then muted); each is at least 3:1 on the panel in both themes. */
+:root { --usage-m1: var(--accent); --usage-m2: var(--gold); --usage-m3: var(--ok); --usage-m4: var(--terra); --usage-m5: var(--muted); }
+
+.usage { max-width: 1180px; }
+.usage-plan-chip { border: 0; cursor: pointer; }
+.usage-plan-chip:hover { text-decoration: underline; text-underline-offset: 2px; }
+.usage-spinner { vertical-align: -2px; margin-right: 2px; }
+.usage-note { margin-top: -4px; max-width: 90ch; }
+
+/* The four number tiles: label, a big Space Grotesk number, then a muted line and the warning bar. */
+.usage-meters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.usage-meters > .meter { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px 18px; display: grid; gap: 6px; align-content: start; }
+.usage-meters > .meter .val { font-family: var(--display); font-size: 30px; font-weight: 600; line-height: 1.1; color: var(--fg); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.usage-card .label { display: inline-flex; align-items: center; gap: 6px; }
+.usage-info { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; border: 1px solid var(--line-strong); color: var(--muted); font-size: 10px; font-weight: 600; cursor: help; text-transform: none; letter-spacing: 0; }
+.usage-warn { display: grid; gap: 4px; margin-top: 4px; }
+.usage-bar { height: 6px; border-radius: 999px; background: var(--idle-bg); overflow: hidden; }
+.usage-bar i { display: block; height: 100%; border-radius: 999px; }
+.usage-bar.ok i { background: var(--ok); }
+.usage-bar.warn i { background: var(--gold); }
+.usage-bar.bad i { background: var(--bad); }
+
+/* Section cards */
+.card.usage-section { gap: 12px; padding: 16px 18px; }
+.usage-section h3 { font-size: 15px; }
+.usage-grid-2 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; align-items: start; }
+.usage-col { display: grid; gap: 14px; }
+
+/* Tokens per day chart */
+.usage-chart { position: relative; }
+.usage-chart svg { width: 100%; height: 200px; display: block; overflow: visible; }
+.usage-grid line { stroke: var(--line); stroke-width: 1; }
+.usage-grid text, .usage-axis { fill: var(--muted); font-size: 10.5px; font-family: var(--sans); }
+.usage-hit { fill: transparent; }
+.usage-day:focus { outline: none; }
+.usage-day.hover .usage-hit, .usage-day:focus-visible .usage-hit { fill: var(--accent-soft); }
+.usage-tip { position: absolute; top: 4px; min-width: 170px; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-pop); padding: 8px 10px; font-size: 12px; display: grid; gap: 3px; z-index: 2; }
+.usage-tip.right { transform: translateX(14px); }
+.usage-tip.left { transform: translateX(calc(-100% - 14px)); }
+.usage-tip-row { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+.usage-tip-row span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+.usage-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--muted); margin-top: 4px; }
+.usage-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.usage-chart-empty { padding: 24px 0; text-align: center; }
+.usage-split { display: grid; gap: 6px; }
+.usage-split-bar { height: 8px; border-radius: 999px; background: var(--gold-bg); overflow: hidden; }
+.usage-split-bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+
+/* By project table, by kind / model lists, recent windows */
+.usage-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.usage-table th { text-align: left; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); padding: 6px 6px; }
+.usage-table td { padding: 6px 6px; border-bottom: 1px solid var(--line); }
+.usage-table tr:last-child td { border-bottom: 0; }
+.usage-table .num, .usage-list .num, .usage-windows .num { text-align: right; font-family: var(--mono); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.usage-table th.num { text-align: right; font-family: var(--sans); font-size: 11px; font-weight: 600; }
+.usage-table th.num .usage-sort { margin-left: auto; }
+.usage-table tr.depth-0 td:first-child { font-weight: 600; }
+.usage-sort { border: 0; background: none; padding: 0; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; border-radius: 4px; }
+.usage-sort:hover { color: var(--fg); }
+.usage-tree-name { display: inline-flex; align-items: center; gap: 4px; }
+.usage-twisty { border: 0; background: none; padding: 0; width: 16px; color: var(--muted); font-size: 11px; border-radius: 4px; }
+.usage-twisty:hover { color: var(--fg); }
+.usage-twisty-gap { display: inline-block; width: 16px; }
+.usage-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 13px; }
+.usage-list li { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(40px, 1.2fr) auto 56px; gap: 10px; align-items: center; }
+.usage-list-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.usage-list-bar { height: 6px; border-radius: 999px; background: var(--idle-bg); overflow: hidden; }
+.usage-list-bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.usage-windows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; font-size: 13px; max-width: 600px; }
+.usage-windows li { display: grid; grid-template-columns: 1fr auto 140px; gap: 12px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.usage-windows li:last-child { border-bottom: 0; }
+.usage-now { margin-left: 8px; }
+.usage-missing { text-align: left; justify-items: start; color: var(--fg); }
+.usage-missing .mono { overflow-wrap: anywhere; }
+
+/* Plan and warnings form (the Usage modal and the Settings card) */
+.usage-form { display: grid; gap: 16px; }
+.usage-row { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 600; }
+.usage-field { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; min-width: 0; }
+.usage-field legend { font-weight: 600; font-size: 13px; padding: 0; margin-bottom: 2px; }
+.usage-input { font-family: var(--mono); font-size: 12.5px; width: 160px; }
+.usage-row select { font-weight: 400; }
+.usage-check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+.usage-cache-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; color: var(--muted); }
+.usage-pct { width: 72px; display: inline-block; }
+.usage-reset { display: flex; gap: 8px; align-items: center; }
+.usage-form-foot { display: flex; justify-content: flex-end; gap: 8px; align-items: center; }
+
+/* Pieces shown in other views */
+.usage-paused { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.usage-wave-cost { display: inline-flex; gap: 6px; align-items: center; font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+.statusbar .sb-usage { border: 0; min-height: 18px; font-size: 11.5px; padding: 0 8px; line-height: 18px; }
+
+@media (max-width: 1200px) {
+  .usage-meters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .usage-grid-2 { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,0 +1,2 @@
+{"type":"system","subtype":"init","cwd":"<cwd>","session_id":"00000000-0000-4000-8000-000000000001","tools":[],"mcp_servers":[],"model":"claude-haiku-5-5","apiKeySource":"none"}
+{"type":"result","subtype":"success","is_error":true,"num_turns":1,"result":"Claude AI usage limit reached|1763700000","session_id":"00000000-0000-4000-8000-000000000001","total_cost_usd":0}

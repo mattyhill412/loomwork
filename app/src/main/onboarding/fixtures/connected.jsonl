@@ -1,0 +1,3 @@
+{"type":"system","subtype":"init","cwd":"<cwd>","session_id":"00000000-0000-4000-8000-000000000001","tools":[],"mcp_servers":[],"model":"claude-haiku-5-5","permissionMode":"default","apiKeySource":"none"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Loomwork connected"}]},"session_id":"00000000-0000-4000-8000-000000000001"}
+{"type":"result","subtype":"success","is_error":false,"num_turns":1,"result":"Loomwork connected","session_id":"00000000-0000-4000-8000-000000000001","total_cost_usd":0.0031}

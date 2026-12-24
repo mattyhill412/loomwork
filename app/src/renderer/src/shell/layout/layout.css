@@ -1,0 +1,48 @@
+/* SplitPane (shell/layout): resizable, collapsible panels. Uses the tokens in shell/theme.css. */
+.split { display: flex; min-width: 0; min-height: 0; }
+.split.horizontal { flex-direction: row; }
+.split.vertical { flex-direction: column; }
+.split-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.split-pane-body { flex: 1 1 auto; min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.split-pane-body[hidden] { display: none; }
+/* Pin the content to the single cell, whatever grid placement older view rules give it. */
+.split > .split-pane > .split-pane-body > * { grid-area: 1 / 1 / 2 / 2; }
+
+/* Divider: a 1px line in the middle of the gutter, a wider invisible hit area, accent on hover/drag/focus. */
+.split-gutter { flex: 0 0 var(--gutter, 1px); position: relative; z-index: 2; }
+.split-gutter::before { content: ""; position: absolute; background: var(--line); transition: background .12s, box-shadow .12s; }
+.horizontal > .split-gutter::before { top: 0; bottom: 0; left: 50%; width: 1px; transform: translateX(-50%); }
+.vertical > .split-gutter::before { left: 0; right: 0; top: 50%; height: 1px; transform: translateY(-50%); }
+.split-gutter:not(.fixed):hover::before, .split-gutter.dragging::before, .split-gutter:has(.split-sep:focus-visible)::before { background: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.split-sep { position: absolute; touch-action: none; }
+.horizontal > .split-gutter > .split-sep { top: 0; bottom: 0; left: -4px; right: -4px; cursor: col-resize; }
+.vertical > .split-gutter > .split-sep { left: 0; right: 0; top: -4px; bottom: -4px; cursor: row-resize; }
+.split-gutter.fixed > .split-sep { cursor: default; }
+.split-sep:focus-visible { outline: none; }
+body.split-dragging-x, body.split-dragging-x * { cursor: col-resize !important; user-select: none !important; }
+body.split-dragging-y, body.split-dragging-y * { cursor: row-resize !important; user-select: none !important; }
+
+/* Collapse / expand chevron on the divider. */
+.split-toggle { position: absolute; width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--muted); display: grid; place-items: center; opacity: .75; z-index: 1; }
+.horizontal > .split-gutter > .split-toggle { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.vertical > .split-gutter > .split-toggle { left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(90deg); }
+.split-toggle svg { width: 12px; height: 12px; }
+.split-toggle.back svg { transform: rotate(180deg); }
+.split-toggle:hover, .split-toggle:focus-visible, .split-gutter.dragging .split-toggle { opacity: 1; color: var(--accent); border-color: var(--accent); }
+
+/* Collapsed pane: a thin strip with the title rotated; click to expand. */
+.split-strip { flex: 1; border: 0; background: var(--panel-2); color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0; font-size: 12px; font-weight: 600; min-height: 0; overflow: hidden; }
+.vertical > .split-pane > .split-strip { flex-direction: row; padding: 0 12px; }
+.split-strip:hover { background: var(--panel); color: var(--fg); }
+.split-strip-icon svg { width: 16px; height: 16px; }
+.horizontal > .split-pane > .split-strip .split-strip-title { writing-mode: vertical-rl; white-space: nowrap; letter-spacing: .02em; }
+
+@media (prefers-reduced-motion: reduce) { .split-gutter::before { transition: none; } }
+
+/* Expandable (shell/layout/Expandable): a maximise toggle for capped logs and reports. */
+.expandable { display: grid; gap: 4px; justify-items: start; min-width: 0; }
+.expandable > [role="region"] { justify-self: stretch; min-width: 0; }
+.log.expanded { max-height: 70vh; overflow: auto; }
+.report-body.expanded pre { max-height: none; }
+.expand-toggle { border: 0; background: none; padding: 0; color: var(--accent); font-size: 12px; font-weight: 600; }
+.expand-toggle:hover { text-decoration: underline; }

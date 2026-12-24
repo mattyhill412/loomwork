@@ -1,0 +1,85 @@
+/* Workers view (views/workers): stat tiles, worker cards, the worker check, resume, crash-scan and merge pieces.
+   Moved out of views/views.css in wave 15 and restyled for the Loomwork theme (docs/design/loomwork-theme.md, mockups/ThemeLight.html).
+   This file loads before theme.css and views.css, so rules that override a base control (.card, .btn, .chip) are scoped
+   under .workers-view or .worker to outrank them. Theme tokens only; no hard-coded colours. */
+
+/* Stat tiles: a big coloured number beside the label. */
+.workers-view .meters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.workers-view .meter { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg); min-width: 0; }
+.workers-view .meter .val { font-family: var(--display); font-size: 30px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--muted); }
+.workers-view .meter-label { font-size: 13px; font-weight: 500; color: var(--muted); min-width: 0; }
+/* Big (30 px) numbers only need 3:1, so the spec swatches work here in both themes. */
+.workers-view .meter.accent .val { color: var(--accent); }
+.workers-view .meter.gold .val { color: var(--gold); }
+.workers-view .meter.ok .val { color: var(--ok); }
+
+/* Cards: two per row on wide windows, one under ~1100 px. */
+.worker-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.worker-list:empty { display: none; }
+.worker { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px 18px; display: grid; gap: 12px; min-width: 0; }
+/* A state reads from its chip; failed cards also get a quiet red border so they stand out when scanning. */
+.worker.failed, .worker.compile-failed { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+.worker .worker-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.worker > .worker-top h3 { font-family: var(--mono); font-size: 14px; font-weight: 500; letter-spacing: 0; overflow-wrap: anywhere; min-width: 0; }
+.worker .worker-cost { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.worker-meta { margin: 0; display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 4px 0; font-size: 12.5px; }
+.worker-meta dt { color: var(--muted); }
+.worker-meta dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font-size: 12.5px; }
+
+/* The log: an inset mono box. */
+.worker .log { font-family: var(--mono); font-size: 12px; line-height: 1.6; background: var(--inset); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; max-height: 98px; overflow: hidden; color: var(--fg); }
+.worker .log div { white-space: pre-wrap; overflow-wrap: anywhere; }
+.worker .log.expanded { max-height: 70vh; overflow: auto; }
+
+/* Needs you: the question and the answer box. */
+.worker .blocked-box { background: var(--gold-bg); border-radius: var(--radius); padding: 12px; gap: 8px; }
+.worker .blocked-box textarea { background: var(--panel); border-radius: var(--radius); min-height: 64px; resize: vertical; }
+.worker .merge-row .muted { flex: 1 1 260px; }
+
+/* The report, and the merge result. */
+.worker .report summary { cursor: pointer; font-weight: 600; font-size: 13px; width: fit-content; border-radius: 4px; }
+.worker .report summary:hover { color: var(--accent); }
+.worker .report pre { margin: 8px 0 0; font-family: var(--mono); font-size: 12px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--inset); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; max-height: 320px; overflow: auto; }
+.outcome { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+.outcome .review { white-space: pre-wrap; font-size: 13px; }
+.outcome ul { margin: 4px 0 0; padding-left: 18px; }
+.outcome .check { background: var(--inset); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
+
+/* worker-check: the "Check on worker" result panel under a card. */
+.worker-check { background: var(--inset); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; display: grid; gap: 8px; font-size: 13px; min-width: 0; }
+.worker-check.stalled { border-color: color-mix(in srgb, var(--bad) 55%, var(--line)); }
+.worker-check.waiting-for-you { border-color: color-mix(in srgb, var(--gold) 55%, var(--line)); }
+.worker-check.merging { border-color: color-mix(in srgb, var(--info) 55%, var(--line)); }
+.worker-check-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.worker-check-headline { font-weight: 600; overflow-wrap: anywhere; }
+.worker-check-details, .worker-check-procs { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+.worker-check-details li, .worker-check-procs li { overflow-wrap: anywhere; }
+.worker-check-procs li.problem { color: var(--bad); }
+.worker-check-problem { display: block; font-size: 12px; }
+.worker-check-confirm { background: var(--bad-bg); border-radius: var(--radius); padding: 10px; display: grid; gap: 8px; }
+
+/* resume-workers: the "stopped when Loomwork closed" banner, Resume on a card. The crash-history banner shares the look. */
+.workers-view .resume-banner.card { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; background: var(--gold-bg); border-color: transparent; }
+.resume-banner .grow { flex: 1; min-width: 0; }
+.workers-view .resume-banner .chip.warn { background: var(--panel); }
+.resume-box { display: grid; gap: 8px; }
+.resume-box form { display: grid; gap: 6px; }
+.resume-box textarea { resize: vertical; }
+.resume-history { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+
+/* crash-scan: files a crash damaged, on a stopped worker's card and under the banner. */
+.damaged-note { display: grid; gap: 4px; justify-items: start; }
+.damaged-note ul { margin: 0; padding-left: 18px; }
+.damaged-banner { flex-basis: 100%; margin: 0; padding-left: 18px; }
+.damaged-banner:empty { display: none; }
+
+/* merge-status: the "Merging X into dev" line under the tiles. */
+.workers-view [data-testid="merging-now"] { display: flex; align-items: center; gap: 8px; }
+.workers-view [data-testid="merging-now"]::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--info); flex: none; }
+
+@media (max-width: 1200px) {
+  .workers-view .meters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1100px) {
+  .worker-list { grid-template-columns: minmax(0, 1fr); }
+}

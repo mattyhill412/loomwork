@@ -1,0 +1,36 @@
+/* Release view (views/publish): the next version, issues, notes, commits, past releases and the GitHub build watch.
+   Moved out of views/views.css in wave 15 and restyled for the Loomwork theme. Theme tokens only.
+   .release-field and .release-uncommitted stay in views/views.css (projectSetup/GithubRepo uses them too). */
+.publish-view > * { max-width: 920px; }
+.publish-view .card-head h3 { font-size: 15px; }
+
+/* The next version: latest → next, the bump buttons and the field. */
+.publish-view .release-version.card { gap: 12px; padding: 18px 20px; }
+.release-next { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.release-next .release-from { font-size: 15px; color: var(--muted); }
+.release-big { font-family: var(--mono); font-size: 30px; font-weight: 500; line-height: 1.1; letter-spacing: -.02em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.release-next .release-suggested { align-self: center; }
+.release-bumps { display: flex; flex-wrap: wrap; gap: 6px; }
+.publish-view .release-bumps .opt { min-height: 30px; padding: 0 12px; border-radius: var(--radius); font-weight: 600; display: inline-flex; align-items: center; gap: 6px; background: var(--panel); }
+.publish-view .release-bumps .opt:hover { border-color: var(--line-strong); background: var(--panel-2); }
+.publish-view .release-bumps .opt.chosen { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.release-bumps .opt .mono { font-size: 11.5px; font-weight: 500; }
+.publish-view .release-field input { font-family: var(--mono); font-size: 13px; background: var(--inset); }
+
+/* Issues */
+.release-issues { display: grid; gap: 8px; }
+.release-blocker { margin: 0; font-size: 13px; color: var(--bad); background: var(--bad-bg); border-radius: var(--radius); padding: 10px 12px; }
+.release-issues .hint { margin: 0; padding: 10px 12px; }
+
+/* Notes, commits and past releases */
+.release-notes { width: 100%; resize: vertical; border: 1px solid var(--line); border-radius: var(--radius); background: var(--inset); color: var(--fg); padding: 10px 12px; font: 12.5px/1.6 var(--mono); }
+.release-notes:focus { border-color: var(--accent); }
+.release-commits { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; font-size: 13px; }
+.release-commits li { display: flex; gap: 12px; align-items: baseline; min-width: 0; padding: 7px 0; }
+.release-commits li + li { border-top: 1px solid var(--line); }
+.release-commits .mono { font-size: 12px; }
+.release-commits .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.release-commits .release-past-version { color: var(--accent); font-weight: 500; min-width: 80px; }
+.release-actions { display: flex; align-items: center; gap: 12px; }
+.release-actions .btn.primary { min-height: 36px; padding: 0 18px; font-size: 13.5px; }
+.publish-view .release-done.card { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); background: var(--ok-bg); }

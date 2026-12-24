@@ -1,0 +1,49 @@
+import type { ReactElement, ReactNode } from "react";
+import type { Tone } from "../lib/format";
+
+/** What the status bar shows. */
+export interface StatusBarData {
+  engine: { text: string; tone: Tone };
+  workersRunning: number;
+  /** Usage meter text. Null hides it. */
+  usage: string | null;
+  /** "—" until the git service lands in wave 3. */
+  git: { text: string; tone: Tone };
+  /** Right-hand note, e.g. the project folder. */
+  note: string;
+}
+
+export interface StatusBarProps {
+  data: StatusBarData;
+  /** Clicking the git summary opens the Git view. */
+  onOpenGit?: () => void;
+  /** Extra items, shown after the built-in ones (later waves). */
+  children?: ReactNode;
+}
+
+export function StatusBar({ data, onOpenGit, children }: StatusBarProps): ReactElement {
+  const workers = `${data.workersRunning} ${data.workersRunning === 1 ? "worker" : "workers"} running`;
+  return (
+    <footer className="statusbar" aria-label="Status">
+      <span>
+        <i className="dot" style={{ background: `var(--${data.engine.tone})` }} />
+        {data.engine.text}
+      </span>
+      <span>{workers}</span>
+      {data.usage ? <span>{data.usage}</span> : null}
+      <button type="button" className="sb-link" title="Open Git" aria-label={`Git: ${data.git.text}`} onClick={onOpenGit}>
+        <i className="dot" style={{ background: `var(--${data.git.tone})` }} />
+        Git {data.git.text}
+      </button>
+      {children}
+      <UsageStatusChip />
+      <UpdateStatusChip />
+      <span className="spacer" />
+      <span className="sb-proj" title={data.note}>
+        {data.note}
+      </span>
+    </footer>
+  );
+}
+import { UsageStatusChip } from "../views/usage/StatusChip"; // usage-view: near/over warning chip
+import { UpdateStatusChip } from "../views/settings/UpdateChip"; // update-notice: "Update: 0.9.2" chip

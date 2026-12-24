@@ -1,0 +1,61 @@
+/* Project setup (views/projectSetup, also shown in Engine → Project setup) and the check rows and fix steps
+   it shares with first-run onboarding. Moved out of views/views.css in wave 15 (polish-b) and restyled for the
+   Loomwork theme (docs/design/loomwork-theme.md). */
+
+.setup-flow { display: grid; }
+.setup-flow .modal-head h2 { font-size: 22px; }
+.card.setup-inline { padding: 0; gap: 0; }
+.setup-inline .modal-head { padding: 18px 20px 12px; border-bottom: 1px solid var(--line); display: grid; gap: 4px; }
+.setup-inline .modal-body { padding: 16px 20px; display: grid; gap: 12px; }
+.setup-inline .modal-foot { padding: 12px 20px; border-top: 1px solid var(--line); background: var(--panel-2); display: flex; justify-content: flex-end; gap: 8px; align-items: center; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+
+/* Project checks: a state chip, the name, then details and fixes. */
+.setup-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.setup-check { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--panel); }
+.setup-check.fail { border-color: var(--bad); }
+.setup-check.warn { border-color: var(--gold); }
+.setup-check-row { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.setup-check-row b { font-weight: 600; }
+.setup-check-row .chip { min-width: 76px; justify-content: center; }
+.setup-detail { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 86px; }
+
+/* First-run checks (onboarding) */
+.check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.check-row { border: 1px solid var(--line); border-radius: var(--radius-md); padding: 10px 12px; display: grid; gap: 4px; background: var(--panel); }
+.check-row.fail { border-color: var(--bad); }
+.check-row.warn { border-color: var(--gold); }
+.check-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.check-detail { margin: 0; overflow-wrap: anywhere; }
+
+/* Fix steps: numbered, with commands in the mono font on the inset background and a Copy button. */
+.fix-steps { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 8px; font-size: 13px; }
+.fix-steps li { display: grid; gap: 4px; }
+.fix-steps li::marker { color: var(--muted); font-weight: 600; }
+.fix-steps li > span:first-child { display: block; }
+.fix-steps a { overflow-wrap: anywhere; }
+.fix-cmd { display: flex; align-items: flex-start; gap: 8px; margin-top: 2px; }
+.fix-cmd pre, .fix-cmd code { flex: 1; min-width: 0; margin: 0; font-family: var(--mono); font-size: 12px; color: var(--fg); background: var(--inset); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 10px; }
+.fix-cmd pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.fix-cmd code { white-space: nowrap; overflow-x: auto; }
+.fix-link { display: inline-block; margin-top: 2px; color: var(--accent); }
+
+/* Choices: radio cards. */
+.setup-choice { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; min-width: 0; }
+.setup-choice legend { font-weight: 600; margin-bottom: 6px; }
+.setup-choice label { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--panel); cursor: pointer; font-size: 13px; transition: border-color .12s, background-color .12s; }
+.setup-choice label:hover { border-color: var(--line-strong); }
+.setup-choice label.on { border-color: var(--accent); background: var(--accent-soft); }
+.setup-choice label.on > span:not(.chip) { font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .setup-choice label { transition: none; } }
+
+.setup-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.setup-confirm { display: grid; gap: 8px; }
+.setup-test { display: grid; gap: 10px; }
+.setup-allgood { font-size: 13px; color: var(--fg); background: var(--ok-bg); border-radius: var(--radius); padding: 8px 12px; }
+.setup-allgood::before { content: "✓" / ""; color: var(--ok); font-weight: 700; margin-right: 8px; }
+
+/* Put this project on GitHub, Invite a friend */
+.gh-upload { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 8px 0; }
+.gh-share { display: grid; gap: 8px; margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+.gh-share h4 { margin: 0; font-family: var(--display); font-size: 14px; font-weight: 600; }
+.gh-share input[type="text"] { min-width: 220px; }

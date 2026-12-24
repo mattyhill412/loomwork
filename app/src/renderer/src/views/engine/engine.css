@@ -1,0 +1,6 @@
+/* Engine → Project setup (views/engine). Wave 15 (polish-b), Loomwork theme. The setup flow and checks are in
+   views/projectSetup/projectSetup.css. */
+.engine-view { max-width: 920px; }
+.card.engine-summary { padding: 16px 18px; }
+.engine-summary h3 { font-size: 17px; }
+.engine-summary dl { grid-template-columns: 140px 1fr; gap: 8px 16px; padding-top: 10px; border-top: 1px solid var(--line); }

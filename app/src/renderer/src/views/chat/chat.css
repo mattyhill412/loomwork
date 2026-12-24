@@ -1,0 +1,104 @@
+/* Research (views/chat; the view id stays "chat"): chat list on the left, conversation on the right.
+   Moved out of views/views.css in wave 15 and restyled for the Loomwork theme (docs/design/loomwork-theme.md).
+   Uses only theme tokens; --inset falls back to --panel-2 until theme-core adds it. */
+.chat-view-split { overflow: hidden; }
+.chat-view { display: grid; grid-template-columns: 270px minmax(0, 1fr); height: 100%; min-height: 0; }
+
+/* The list panel */
+.chat-list { border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; gap: 12px; padding: 18px 12px; min-height: 0; overflow: hidden; }
+.split .chat-list { border: 0; }
+.chat-list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; }
+.chat-list-head h2 { margin: 0; font-family: var(--display); font-weight: 600; font-size: 20px; letter-spacing: -0.01em; }
+.chat-list-head .btn { height: 30px; padding: 0 12px; border-radius: 8px; font-size: 12.5px; }
+/* Also used by the Code and Assets views' search boxes. */
+.chat-search { width: 100%; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--inset, var(--panel-2)); color: var(--fg); padding: 0 10px; font: inherit; font-size: 13px; }
+.chat-search::placeholder { color: var(--muted); }
+.chat-search:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chat-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; overflow: auto; min-height: 0; align-content: start; }
+.chat-item { position: relative; border-radius: 9px; display: grid; }
+.chat-item:hover { background: var(--inset, var(--panel-2)); }
+.chat-item.active { background: var(--accent-soft); }
+.chat-open { border: 0; background: none; text-align: left; padding: 10px 12px; display: grid; gap: 2px; width: 100%; color: var(--fg); min-width: 0; border-radius: 9px; cursor: pointer; }
+.chat-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chat-open b { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-open small { display: flex; gap: 6px; min-width: 0; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.chat-open small time { flex: none; }
+.chat-open small time:not(:empty)::after { content: "·"; margin-left: 6px; }
+.chat-preview { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.chat-item-actions { display: none; gap: 4px; padding: 0 12px 10px; }
+.chat-item:hover .chat-item-actions, .chat-item:focus-within .chat-item-actions, .chat-item.confirming .chat-item-actions { display: flex; }
+.chat-item.confirming { padding: 10px 12px; gap: 6px; background: var(--bad-bg); color: var(--fg); }
+.chat-item.confirming .chat-item-actions { padding: 0; }
+.chat-item.editing { padding: 6px; }
+.chat-item.editing input { width: 100%; height: 32px; border: 1px solid var(--accent); border-radius: 8px; background: var(--panel); color: var(--fg); padding: 0 8px; font: inherit; font-size: 13px; }
+.chat-empty { padding: 0 8px; }
+
+/* The conversation side: messages scroll, the composer card sits under them */
+.chat-main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; min-height: 0; background: var(--bg); }
+.chat-scroll { overflow: auto; padding: 28px 32px 12px; min-height: 0; display: flex; flex-direction: column; }
+.chat-thread { display: flex; flex-direction: column; gap: 22px; width: 100%; max-width: 760px; margin: 0 auto; }
+.chat-loading { margin: 10vh auto 0; }
+.chat-error { width: 100%; max-width: 760px; margin: 12px auto 0; }
+
+/* Empty state */
+.chat-hello { margin: auto; padding: 24px 0; max-width: 640px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.chat-hello-mark { display: inline-flex; margin-bottom: 4px; }
+.chat-hello-mark svg { width: 56px; height: 56px; }
+.chat-hello h3 { margin: 0; font-family: var(--display); font-weight: 600; font-size: 24px; letter-spacing: -0.01em; color: var(--fg); }
+.chat-hello > p { margin: 0; max-width: 460px; font-size: 14px; line-height: 1.5; }
+.chat-suggestions { list-style: none; margin: 8px 0 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.chat-suggestion { width: 100%; height: 100%; text-align: left; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); font: 500 13px/1.4 var(--sans); cursor: pointer; }
+.chat-suggestion:hover { border-color: var(--accent); background: var(--accent-soft); }
+.chat-suggestion:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 1100px) { .chat-suggestions { grid-template-columns: minmax(0, 1fr); max-width: 420px; } }
+
+/* Messages: answers sit on the page under a small "Research" label; your messages are soft accent cards on the right. */
+.bubble { font-size: 14px; line-height: 1.65; min-width: 0; overflow-wrap: anywhere; color: var(--fg); }
+.bubble.user { align-self: flex-end; max-width: min(78%, 560px); background: var(--accent-soft); border-radius: 12px 12px 4px 12px; padding: 10px 14px; }
+.bubble.assistant { align-self: stretch; padding: 0 2px; }
+.bubble-who { margin: 0 0 6px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.bubble-plain { margin: 0; white-space: pre-wrap; }
+.chat-activity { margin: 6px 0 0; font-size: 12px; font-style: italic; }
+.chat-cost { margin: 10px 0 0; font-size: 11.5px; font-family: var(--mono); }
+.chat-bg { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 8px 12px; font-size: 13px; }
+.chat-bg summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+.chat-bg pre { margin: 8px 0 0; white-space: pre-wrap; font-family: var(--mono); font-size: 12px; }
+
+/* Composer: a rounded panel card centred under the messages */
+.chat-compose-wrap { padding: 12px 32px 18px; display: flex; justify-content: center; }
+.chat-compose { width: 100%; max-width: 760px; display: flex; align-items: flex-end; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 12px 12px 16px; }
+.chat-compose:focus-within { border-color: var(--accent); }
+.chat-compose-field { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.chat-compose textarea { width: 100%; resize: none; min-height: 24px; max-height: 30vh; overflow-y: auto; border: 0; padding: 0; background: transparent; color: var(--fg); font: 14px/1.55 var(--sans); }
+.chat-compose textarea::placeholder { color: var(--muted); }
+.chat-compose textarea:focus-visible { outline: none; } /* the card's border shows focus */
+.chat-hint { font-size: 11.5px; color: var(--muted); }
+.chat-send { flex: none; width: 38px; height: 38px; padding: 0; border-radius: 10px; display: inline-grid; place-items: center; }
+.chat-send svg { width: 17px; height: 17px; }
+.chat-send:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chat-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Markdown inside answers (also used by the Code view) */
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md p, .md ul, .md ol, .md blockquote { margin: 0 0 10px; }
+.md ul, .md ol { padding-left: 22px; }
+.md li + li { margin-top: 3px; }
+.md li::marker { color: var(--muted); }
+.md .md-h { margin: 16px 0 6px; font-family: var(--display); font-weight: 600; font-size: 15.5px; letter-spacing: -0.005em; }
+.md h3.md-h { font-size: 17px; }
+.md a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.md a:hover { color: var(--fg); }
+.md a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.md code { font-family: var(--mono); font-size: 12.5px; background: var(--inset, var(--panel-2)); border: 1px solid var(--line); border-radius: 5px; padding: 0 4px; }
+.md blockquote { border-left: 3px solid var(--line); padding-left: 12px; color: var(--muted); }
+.md hr { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
+.md-code { border: 1px solid var(--line); border-radius: 12px; background: var(--inset, var(--panel-2)); margin: 0 0 10px; overflow: hidden; }
+.md-code-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px 4px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.md-code pre { margin: 0; padding: 12px; overflow: auto; font-family: var(--mono); font-size: 12.5px; line-height: 1.55; }
+.md-code pre code { background: none; border: 0; padding: 0; }
+.md-table { overflow: auto; margin: 0 0 10px; }
+.md-table table { border-collapse: collapse; font-size: 13px; }
+.md-table th, .md-table td { border: 1px solid var(--line); padding: 5px 9px; text-align: left; }
+.md-table th { background: var(--inset, var(--panel-2)); font-weight: 600; }
+.md-raw { white-space: pre-wrap; font-family: var(--mono); font-size: 12px; }

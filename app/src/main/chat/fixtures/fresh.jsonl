@@ -1,0 +1,3 @@
+{"type":"system","subtype":"init","cwd":"<cwd>","session_id":"00000000-0000-4000-8000-0000000000c2","tools":["WebSearch","WebFetch"],"mcp_servers":[],"model":"claude-sonnet-5-5","permissionMode":"dontAsk"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Picked up."}]},"session_id":"00000000-0000-4000-8000-0000000000c2"}
+{"type":"result","subtype":"success","is_error":false,"result":"Picked up.","session_id":"00000000-0000-4000-8000-0000000000c2","total_cost_usd":0.03}

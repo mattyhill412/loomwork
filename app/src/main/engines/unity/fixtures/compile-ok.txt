@@ -1,0 +1,6 @@
+Initialize engine version: 6000.0.0f1
+[ScriptCompilation] Requested script compilation
+Assets/Game/Scripts/Player.cs(10,13): warning CS0168: The variable 'e' is declared but never used
+Assets/Game/Scripts/Player.cs(10,13): warning CS0168: The variable 'e' is declared but never used
+Assets/Game/Scripts/Enemy.cs(4,7): warning CS0414: The field 'Enemy.hp' is assigned but its value is never used
+Exiting batchmode successfully now!

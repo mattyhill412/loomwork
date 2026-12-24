@@ -1,0 +1,32 @@
+/* History view (views/history): the shipped-wave timeline, each wave's tasks, and the "Resumed" badges (history-resumes).
+   Moved out of views/views.css in wave 15 and restyled for the Loomwork theme. Theme tokens only. */
+.timeline { display: grid; gap: 0; max-width: 1040px; }
+.tl-wave { display: grid; grid-template-columns: 112px 22px minmax(0, 1fr); gap: 0 16px; }
+.tl-date { text-align: right; padding-top: 12px; display: grid; gap: 2px; align-content: start; }
+.tl-date b { font-family: var(--display); font-size: 16px; font-weight: 600; }
+.tl-line { position: relative; display: grid; justify-items: center; align-content: start; }
+.tl-line::before { content: ""; position: absolute; top: 0; bottom: 0; width: 2px; background: var(--line); }
+.tl-wave:first-child .tl-line::before { top: 18px; }
+.tl-wave:last-child .tl-line::before { bottom: auto; height: 18px; }
+.tl-line i { position: relative; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent-soft); margin-top: 16px; }
+.tl-body { margin-bottom: 14px; display: grid; gap: 10px; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 14px 16px; }
+.tl-body > .worker-top { gap: 10px; }
+.tl-body .tl-commit { font-size: 12px; }
+.tl-first { font-size: 14px; }
+
+/* Each task: name in mono, why, bump and state, cost and badges. */
+.merges { display: grid; gap: 0; border-top: 1px solid var(--line); margin: 0 -16px -14px; }
+.merges > .merge { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 13px; padding: 8px 16px; min-width: 0; }
+.merges > .merge + .merge { border-top: 1px solid var(--line); }
+.merges > .merge:last-child { border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+.merges > .merge:hover { background: var(--panel-2); }
+.merges .merge-slug { font-size: 12.5px; min-width: 150px; }
+.merge-why { flex: 1 1 200px; min-width: 0; }
+.merge-state { color: var(--muted); white-space: nowrap; }
+
+/* history-resumes: the "Resumed after a crash" badge on a task, opening to list each resume. */
+.resume-badge { font-size: 11px; }
+.resume-badge > summary { list-style: none; cursor: pointer; font-size: 11px; }
+.resume-badge > summary::-webkit-details-marker { display: none; }
+.resume-badge[open] { flex-basis: 100%; }
+.resume-badge ul { margin: 6px 0 2px; padding-left: 18px; }

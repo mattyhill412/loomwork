@@ -1,0 +1,54 @@
+/* Testing pieces (views/testing), shown in Workers, Code, Assets, Settings, Builds and Release: the testing level
+   control, the outcome line, the safety net, the Tests card, Test times, the slowest classes and run-all progress.
+   Moved out of views/views.css in wave 15 (polish-b) and restyled for the Loomwork theme (docs/design/loomwork-theme.md). */
+
+/* Level control and outcome */
+.test-level { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.test-level select { font-size: 12px; min-height: 26px; padding: 2px 8px; }
+.test-level-help { max-width: 52ch; }
+.plan-task .test-level { margin-top: 6px; }
+.testing-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+.safety-net { margin: 10px 0; }
+
+/* Tests and Test times cards */
+.card.tests-card, .card.test-times { margin: 10px 0; gap: 10px; }
+.tests-card h3, .test-times h3 { font-size: 15px; }
+.tests-card .tests-line, .test-times .test-times-bars { color: var(--accent); max-width: 100%; }
+.tests-card .slowest { margin: 0; padding-left: 20px; display: grid; gap: 3px; }
+.tests-card .slowest li { overflow-wrap: anywhere; }
+.tests-card .slowest li::marker { color: var(--muted); }
+.tests-card code { overflow-wrap: anywhere; }
+.test-times-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.test-times-grid > div { display: grid; gap: 8px; align-content: start; min-width: 0; padding: 12px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius-md); }
+.test-times-grid > div > b, .test-fixtures-head > b { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 0; }
+.test-times-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.test-times-list li { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+.test-times-sec { flex: none; min-width: 48px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.test-times-name { min-width: 0; overflow-wrap: anywhere; }
+.test-trend { flex: none; width: 12px; font-size: 10px; text-align: center; }
+.test-trend.bad { color: var(--bad); }
+.test-trend.ok { color: var(--ok); }
+.test-trend.plain { color: var(--muted); }
+.test-times-areas { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.test-times-areas li { display: grid; grid-template-columns: minmax(80px, 1fr) 2fr auto; gap: 10px; align-items: center; }
+.test-times-area-name { overflow-wrap: anywhere; }
+.test-times-area-bar { height: 6px; background: var(--idle-bg); border-radius: 999px; overflow: hidden; }
+.test-times-area-bar > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+
+/* Slowest test classes */
+.test-fixtures-head { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.test-fixtures { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.test-fixtures li { display: grid; gap: 3px; min-width: 0; }
+.test-fixtures-name { display: flex; gap: 6px; align-items: center; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+.test-fixtures-platform { font-size: 11px; min-height: 18px; padding: 0 7px; }
+.test-fixtures-facts { font-family: var(--mono); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+
+/* Run all tests on dev: stage list and platform rows */
+.run-all-progress { display: grid; gap: 8px; padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius-md); }
+.run-all-steps, .run-all-platforms { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.run-all-step, .run-all-platform { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.run-all-platforms { border-top: 1px solid var(--line); padding-top: 8px; }
+.run-all-mark { display: inline-flex; width: 14px; height: 14px; align-items: center; justify-content: center; font-weight: 700; flex: none; }
+.run-all-mark.done { color: var(--ok); }
+.run-all-mark.failed { color: var(--bad); }
+.run-all-mark.skipped, .run-all-mark.waiting { color: var(--muted); }
