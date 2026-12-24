@@ -9,6 +9,11 @@ import type { UpdateDownloadState } from "@shared/wave12"; // update-download
 import type { ReleaseWatch } from "@shared/wave12"; // github-connect
 import { NEW_PROJECT_STEPS, type NewProjectRequest, type NewProjectRun } from "@shared/wave12"; // new-project
 
+import { preloadViews } from "../views";
+
+// Views load on demand in the app. Tests load them up front, so a view shows as soon as it's picked.
+await preloadViews();
+
 type Mocked<T> = { [K in keyof T]: T[K] extends (...args: infer A) => infer R ? Mock<(...args: A) => R> : T[K] };
 
 export type MockBridge = Mocked<GreenlightApi> & {

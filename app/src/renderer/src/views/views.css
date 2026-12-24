@@ -59,6 +59,20 @@
 .blocked-box textarea { font: inherit; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 6px 8px; resize: vertical; }
 .check { display: grid; gap: 6px; }
 
+/* Shared by views that each load their own CSS on demand: the list search box (Research, Code, Assets), the toggle
+   chips (Assets, Test times) and the testing level control (Workers, Code, Assets, Settings, the Plan modal). */
+.chat-search { width: 100%; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--inset, var(--panel-2)); color: var(--fg); padding: 0 10px; font: inherit; font-size: 13px; }
+.chat-search::placeholder { color: var(--muted); }
+.chat-search:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.kind-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.kind-chip { min-height: 24px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 999px; padding: 0 10px; font-size: 12px; font-weight: 600; }
+.kind-chip:hover { background: var(--panel-2); border-color: var(--line-strong); }
+.kind-chip.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.test-level { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.test-level select { font-size: 12px; min-height: 26px; padding: 2px 8px; }
+.test-level-help { max-width: 52ch; }
+.plan-task .test-level { margin-top: 6px; }
+
 
 @media (max-width: 1200px) {
   .meters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
