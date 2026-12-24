@@ -263,3 +263,6 @@ export interface GreenlightApi extends RenamedNoteApi {}
 // cleanup-perf (wave 17): the status bar's branch and clean/dirty dot.
 import type { GitStatusApi } from "./wave17";
 export interface GreenlightApi extends GitStatusApi {}
+// asset-coverage (wave 17): code that builds models the Assets view doesn't show, and the quick change that adds them.
+import type { AssetCoverageApi } from "./wave17";
+export interface GreenlightApi extends AssetCoverageApi {}

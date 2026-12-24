@@ -1,6 +1,6 @@
 // Assets: the game's art grouped by part of the game, with a 3D viewer for models, a 2D viewer for images, material
 // swatches and a sound player. Models the game builds in code come from a Unity export (see docs/asset-export.md).
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type RefObject } from "react";
+import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactElement, type RefObject } from "react";
 import { Pane, SplitPane } from "../../shell/layout";
 import { PageHeader } from "../../shell/PageHeader";
 import "./assets.css";
@@ -20,21 +20,30 @@ import {
   KIND_LABEL,
   kindLine,
   SHOW_DATA_FILES_KEY,
+  SOURCE_FILTERS,
+  sourceOf,
   visibleAssets,
   type KindFilter,
+  type SourceFilter,
 } from "./filters";
-import { blobUrl, BROWSER_IMAGE_EXTS, forgetThumbs, imageThumb, modelThumb, THUMB_MAX_BYTES } from "./thumbs";
+import { blobUrl, BROWSER_IMAGE_EXTS, forgetThumbs, requestThumb, THUMB_MAX_BYTES } from "./thumbs";
+import { CoverageNotice, ExportFailures, useCoverage } from "./coverage";
+import { VirtualList } from "./VirtualList";
 import ImageViewer from "./ImageViewer";
 import { ChangeCard, ChangePanel, ChangesInProgress, changeKind, useQuickChanges, type QuickChanges } from "./changes";
 import { useView } from "../../shell/useView";
 import { useStoredFlag } from "../../shell/layout/useStoredFlag";
 import { PRODUCT_NAME } from "@shared/wave14";
+import { MODEL_EXPORT_ON_MAC_NOTE, SHOW_MODELS_TARGET } from "@shared/wave17";
 
 // three.js is big: the 3D viewer loads the first time a model is opened.
 const ModelViewer = lazy(() => import("./ModelViewer"));
 const MODEL_EXTS = new Set(["glb", "gltf", "obj", "fbx", "dae"]);
 
 export const EXPORT_PROMPT = "Your game builds some models in code. Export them to see them here.";
+
+/** A row and the gap under it, in px (.virtual-row in assets.css). */
+const ROW_HEIGHT = 74;
 
 const isImage = (a: AssetInfo): boolean => a.kind === "texture" || a.kind === "sprite";
 
@@ -64,25 +73,41 @@ export default function AssetsView(): ReactElement {
   const { index, error, reload } = useAssetIndex(projectId);
   const [area, setArea] = useState(ALL_AREAS);
   const [kind, setKind] = useState<KindFilter>("all");
+  const [source, setSource] = useState<SourceFilter>("any");
   const [text, setText] = useState("");
+  const query = useDeferredValue(text); // typing stays smooth while a big list is filtered
   const [selected, setSelected] = useState<string | null>(null);
   const [showData, setShowData] = useStoredFlag(SHOW_DATA_FILES_KEY, false);
   const changes = useQuickChanges(projectId);
+  const unity = current?.engine === "unity";
+  const { coverage, error: coverageError } = useCoverage(unity ? projectId : null, index);
 
   useEffect(() => {
     setArea(ALL_AREAS);
+    setSource("any");
     setSelected(null);
   }, [projectId]);
 
   const assets = index?.assets ?? [];
-  const counts = useMemo(() => areaCounts(assets, kind, text, showData), [assets, kind, text, showData]);
-  const list = useMemo(() => visibleAssets(assets, area, kind, text, showData), [assets, area, kind, text, showData]);
+  const counts = useMemo(() => areaCounts(assets, kind, query, showData, source), [assets, kind, query, showData, source]);
+  const list = useMemo(() => visibleAssets(assets, area, kind, query, showData, source), [assets, area, kind, query, showData, source]);
   const dataFiles = useMemo(() => dataFileCount(assets), [assets]);
+  const sources = useMemo(() => new Set(assets.map(sourceOf)), [assets]);
   const total = useMemo(() => [...counts.values()].reduce((a, b) => a + b, 0), [counts]);
   const asset = assets.find((a) => a.path === selected) ?? null;
 
   const mac = useIsMac();
   if (!current) return <section className="view" />;
+
+  const exportModels = (): void => {
+    void window.greenlight
+      .assetsExport(current.id)
+      .catch(() => null)
+      .then(() => {
+        forgetThumbs(current.id);
+        reload();
+      });
+  };
 
   return (
     <section className="view assets-page" aria-labelledby="view-title-assets">
@@ -93,7 +118,10 @@ export default function AssetsView(): ReactElement {
           titleId="view-title-assets"
           actions={
             current.engine === "unity" && mac ? (
-              <UnityOnMacNote />
+              <div>
+                <p className="small" style={{ margin: 0 }}>{MODEL_EXPORT_ON_MAC_NOTE}</p>
+                <UnityOnMacNote />
+              </div>
             ) : current.engine === "unity" ? (
               <ExportBanner
                 projectId={current.id}
@@ -107,6 +135,21 @@ export default function AssetsView(): ReactElement {
           }
         />
       </div>
+      {unity ? (
+        <div className="assets-notices">
+          <CoverageNotice
+            key={current.id}
+            projectId={current.id}
+            coverage={coverage}
+            error={coverageError}
+            changes={changes}
+            readOnly={mac}
+            onMerged={reload}
+            onExport={exportModels}
+          />
+          <ExportFailures failures={index?.exportFailures ?? []} />
+        </div>
+      ) : null}
       {error ? (
         <p className="error assets-pad" role="alert">
           Couldn't load the assets. {error}
@@ -160,6 +203,15 @@ export default function AssetsView(): ReactElement {
                   </button>
                 ))}
               </div>
+              {sources.size > 1 || source !== "any" ? (
+                <select className="source-filter" aria-label="Where it comes from" value={source} onChange={(e) => setSource(e.target.value as SourceFilter)}>
+                  {SOURCE_FILTERS.filter((s) => s.id === "any" || s.id === source || sources.has(s.id)).map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
               {dataFiles > 0 ? (
                 <label className="data-files-toggle muted small">
                   <input type="checkbox" checked={showData} onChange={(e) => setShowData(e.target.checked)} />
@@ -172,9 +224,14 @@ export default function AssetsView(): ReactElement {
                 {area === ALL_AREAS ? "Everything" : area} · {list.length} {list.length === 1 ? "asset" : "assets"}
               </span>
               {list.length === 0 ? <p className="muted small">Nothing here matches.</p> : null}
-              {list.map((a) => (
-                <AssetRow key={a.path} projectId={current.id} asset={a} active={a.path === selected} onSelect={() => setSelected(a.path)} />
-              ))}
+              <VirtualList
+                items={list}
+                rowHeight={ROW_HEIGHT}
+                keyOf={(a) => a.path}
+                label="Matching assets"
+                resetKey={`${current.id}|${area}|${kind}|${source}|${query}`}
+                render={(a) => <AssetRow projectId={current.id} asset={a} active={a.path === selected} onSelect={() => setSelected(a.path)} />}
+              />
               {index.truncated ? <p className="muted small">Showing the first {assets.length.toLocaleString()} files; this project has more.</p> : null}
             </div>
           </div>
@@ -185,17 +242,10 @@ export default function AssetsView(): ReactElement {
             projectId={current.id}
             asset={asset}
             changes={changes}
-            onOpen={setSelected}
+            // The card for "Show models built in code" is always at the top of the view.
+            onOpen={(path) => path !== SHOW_MODELS_TARGET && setSelected(path)}
             onMerged={reload}
-            onExportAgain={() => {
-              void window.greenlight
-                .assetsExport(current.id)
-                .catch(() => null)
-                .then(() => {
-                  forgetThumbs(current.id);
-                  reload();
-                });
-            }}
+            onExportAgain={exportModels}
           />
           </Pane>
           </SplitPane>
@@ -278,6 +328,7 @@ function ExportBanner({ projectId, index, onDone }: { projectId: string; index: 
           last.ok ? (
             <span className="muted small">
               Last export {formatWhen(last.finishedAt)} · {last.count} {last.count === 1 ? "model" : "models"}
+              {last.failed ? ` · ${last.failed} failed` : ""}
               {last.note ? <span> · {last.note}</span> : null}
             </span>
           ) : (
@@ -344,12 +395,13 @@ function Thumb({ projectId, asset }: { projectId: string; asset: AssetInfo }): R
   useEffect(() => {
     if (!visible || (!wantsImage && !wantsModel)) return;
     let live = true;
-    const p = wantsImage ? imageThumb(projectId, asset.path) : modelThumb(projectId, asset.path, asset.ext);
-    void p.then((u) => live && setUrl(u));
+    const t = requestThumb(wantsImage ? "image" : "model", { projectId, path: asset.path, ext: asset.ext, stamp: asset.modifiedAt });
+    void t.promise.then((u) => live && setUrl(u));
     return () => {
       live = false;
+      t.release();
     };
-  }, [visible, wantsImage, wantsModel, projectId, asset.path, asset.ext]);
+  }, [visible, wantsImage, wantsModel, projectId, asset.path, asset.ext, asset.modifiedAt]);
 
   if (asset.kind === "material") {
     return <span ref={ref} className="thumb swatch" style={{ background: asset.color ?? "var(--panel-2)" }} aria-hidden="true" />;
@@ -423,6 +475,7 @@ function Viewer({ projectId, asset, changes, onOpen, onMerged, onExportAgain }: 
   const viewable =
     !!asset &&
     ((asset.kind === "model" && MODEL_EXTS.has(asset.ext)) || (isImage(asset) && BROWSER_IMAGE_EXTS.has(asset.ext)) || asset.kind === "audio");
+  const mac = useIsMac();
   const { loaded, error } = useAssetBytes(projectId, asset, viewable);
   const [stats, setStats] = useState<{ triangles: number; materials: number } | null>(null);
   const [dims, setDims] = useState<{ w: number; h: number } | null>(null);
@@ -443,7 +496,7 @@ function Viewer({ projectId, asset, changes, onOpen, onMerged, onExportAgain }: 
   let stage: ReactElement;
   if (error) stage = <div className="viewer-message error">{error}</div>;
   else if (asset.kind === "material") stage = <MaterialSwatch projectId={projectId} asset={asset} />;
-  else if (!viewable) stage = <div className="viewer-message muted">{noPreview(asset)}</div>;
+  else if (!viewable) stage = <div className="viewer-message muted">{noPreview(asset, mac)}</div>;
   else if (!loaded) stage = <div className="viewer-message muted">Loading</div>;
   else if (loaded.file.tooLarge) stage = <div className="viewer-message muted">This file is too big to preview ({formatBytes(loaded.file.sizeBytes)}).</div>;
   else if (asset.kind === "model" && loaded.file.bytes)
@@ -459,7 +512,7 @@ function Viewer({ projectId, asset, changes, onOpen, onMerged, onExportAgain }: 
         <audio controls src={loaded.url} aria-label={`Play ${asset.name}`} />
       </div>
     );
-  else stage = <div className="viewer-message muted">{noPreview(asset)}</div>;
+  else stage = <div className="viewer-message muted">{noPreview(asset, mac)}</div>;
 
   const triangles = asset.triangles ?? stats?.triangles;
   const materials = asset.materialCount ?? stats?.materials;
@@ -585,8 +638,8 @@ function ChangeArea({
   );
 }
 
-function noPreview(a: AssetInfo): string {
-
+function noPreview(a: AssetInfo, mac: boolean): string {
+  if (mac && (a.kind === "prefab" || a.kind === "scene")) return MODEL_EXPORT_ON_MAC_NOTE;
   if (a.kind === "prefab") return "Prefabs show up as models after you export them.";
   if (a.kind === "scene") return "Scenes show up as models after you export them.";
   if (a.kind === "model") return `${PRODUCT_NAME} can't preview .${a.ext} files yet.`;
@@ -597,11 +650,14 @@ function noPreview(a: AssetInfo): string {
 function MaterialSwatch({ projectId, asset }: { projectId: string; asset: AssetInfo }): ReactElement {
   const [tex, setTex] = useState<string | null>(null);
   useEffect(() => {
-    if (!asset.texture || !BROWSER_IMAGE_EXTS.has(asset.texture.split(".").pop()?.toLowerCase() ?? "")) return;
+    const ext = asset.texture?.split(".").pop()?.toLowerCase() ?? "";
+    if (!asset.texture || !BROWSER_IMAGE_EXTS.has(ext)) return;
     let live = true;
-    void imageThumb(projectId, asset.texture).then((u) => live && setTex(u));
+    const t = requestThumb("image", { projectId, path: asset.texture, ext, stamp: "" });
+    void t.promise.then((u) => live && setTex(u));
     return () => {
       live = false;
+      t.release();
     };
   }, [projectId, asset.texture]);
   return (

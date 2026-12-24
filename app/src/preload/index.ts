@@ -37,6 +37,7 @@ import { MemGateChannels } from "@shared/wave13"; // mem-gate
 import { UnityLightChannels } from "@shared/wave13"; // unity-light
 import { RenamedNoteChannels } from "@shared/wave14"; // rebrand
 import { GitStatusChannels } from "@shared/wave17"; // cleanup-perf
+import { AssetCoverageChannels } from "@shared/wave17"; // asset-coverage
 
 // The renderer's only door to the main process. Append new methods; don't reorder others'.
 const api: GreenlightApi = {
@@ -299,6 +300,9 @@ const api: GreenlightApi = {
   renamedNoteDismiss: () => ipcRenderer.invoke(RenamedNoteChannels.dismiss),
   // cleanup-perf: the status bar's branch and clean/dirty dot
   gitStatus: (projectId) => ipcRenderer.invoke(GitStatusChannels.status, projectId),
+  // asset-coverage: models built in code that the Assets view doesn't show yet
+  assetsCoverage: (projectId) => ipcRenderer.invoke(AssetCoverageChannels.coverage, projectId),
+  assetsShowModels: (req) => ipcRenderer.invoke(AssetCoverageChannels.showModels, req),
 };
 
 contextBridge.exposeInMainWorld("greenlight", api);

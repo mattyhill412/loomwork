@@ -11,6 +11,7 @@ import {
   exportFailure,
   exportUnityModels,
   PROVIDER_METHOD,
+  readFailures,
   readManifest,
   writeExportScript,
 } from "./assetExport";
@@ -62,8 +63,8 @@ describe("the export script", () => {
   // project-contract: games written for 0.9.5 still have GreenlightAssets(); a class with both uses only LoomworkAssets().
   it("looks for LoomworkAssets() first, then the old GreenlightAssets(), once per class", () => {
     expect(EXPORT_SCRIPT).toContain('foreach (var name in new[] { "LoomworkAssets", "GreenlightAssets" })');
-    expect(EXPORT_SCRIPT).toContain("if (m != null && wanted.IsAssignableFrom(m.ReturnType)) return m;");
-    expect(EXPORT_SCRIPT).toContain("MethodInfo method = Provider(type, wanted);");
+    expect(EXPORT_SCRIPT).toContain("if (m != null && wanted.Any(w => w.IsAssignableFrom(m.ReturnType))) return m;");
+    expect(EXPORT_SCRIPT).toContain("MethodInfo method = Provider(type, builders, built);");
     expect(EXPORT_SCRIPT).not.toMatch(/GetMethod\("(Loomwork|Greenlight)Assets"/);
   });
 
@@ -75,6 +76,30 @@ describe("the export script", () => {
     expect(EXPORT_SCRIPT).toContain("Wanted(area, root.name, null)");
     expect(EXPORT_SCRIPT).toContain('string provider = type.FullName + "." + method.Name;');
     expect(EXPORT_SCRIPT).toContain('",\\"provider\\":" + Esc(e.provider) + ",\\"providerKey\\":" + Esc(e.providerKey ?? "")');
+  });
+
+  it("builds each model of a Func provider on its own, and records failures with their key and reason", () => {
+    expect(EXPORT_SCRIPT).toContain("typeof(IEnumerable<KeyValuePair<string, Func<GameObject>>>)");
+    expect(EXPORT_SCRIPT).toContain("typeof(IEnumerable<KeyValuePair<string, GameObject>>)");
+    const build = EXPORT_SCRIPT.slice(EXPORT_SCRIPT.indexOf("static int ExportBuilders("), EXPORT_SCRIPT.indexOf("static int ExportBuilt("));
+    // The build and the export are inside the loop's own try, and skipped models aren't built at all.
+    expect(build).toMatch(/while \(Next\([\s\S]*if \(!Wanted\(area, name, key\)\) continue;[\s\S]*try\s*\{[\s\S]*go = kv\.Value\(\);[\s\S]*catch \(Exception e\) \{ Fail\(key, "code", provider, Reason\(e\)\); \}/);
+    expect(EXPORT_SCRIPT).toContain('Path.Combine(outDir, "failures.json")');
+    expect(EXPORT_SCRIPT).toContain("The list stopped here, so any models after this one are missing.");
+  });
+
+  it("cleans up after each model without breaking what the game caches", () => {
+    expect(EXPORT_SCRIPT).toContain("foreach (var root in Roots()) if (!before.Contains(root)) Discard(root);");
+    // Unity's sweep keeps objects reachable from static fields; `keep` holds the provider's own list while it's read.
+    expect(EXPORT_SCRIPT).toContain("EditorUtility.UnloadUnusedAssetsImmediate(true)");
+    expect(EXPORT_SCRIPT.match(/keep = new object\[\] \{ items, it \};/g)).toHaveLength(2);
+    expect(EXPORT_SCRIPT.match(/Sweep\(false\);/g)).toHaveLength(3);
+  });
+
+  it("writes each node's hierarchy path and each material's name and file as glTF extras", () => {
+    expect(EXPORT_SCRIPT).toContain('\\"extras\\":{\\"loomwork\\":{\\"path\\":" + Esc(path) + ",\\"index\\":" + Esc(index)');
+    expect(EXPORT_SCRIPT).toContain('\\"extras\\":{\\"loomwork\\":{\\"name\\":" + Esc(m.name)');
+    expect(EXPORT_SCRIPT).toContain("AssetDatabase.GetAssetPath(m)");
   });
 
   it("adds -loomworkOnly only when a filter is given", () => {
@@ -129,6 +154,20 @@ describe("readManifest", () => {
       { name: "c", area: "Other", file: "c.glb", triangles: 0, materials: 0, source: "code" },
     ]);
     expect(await readManifest(temp())).toBeNull();
+  });
+});
+
+describe("readFailures", () => {
+  it("keeps entries with a key, and is empty without a file", async () => {
+    const d = temp();
+    expect(await readFailures(d)).toEqual([]);
+    writeFileSync(join(d, "failures.json"), JSON.stringify([{ key: "A/B", source: "prefab", reason: "boom" }, { key: "C", source: "?", provider: "M.LoomworkAssets" }, { reason: "x" }, 4]));
+    expect(await readFailures(d)).toEqual([
+      { key: "A/B", source: "prefab", reason: "boom" },
+      { key: "C", source: "code", reason: "Unity didn't say why.", provider: "M.LoomworkAssets" },
+    ]);
+    writeFileSync(join(d, "failures.json"), "{");
+    expect(await readFailures(d)).toEqual([]);
   });
 });
 

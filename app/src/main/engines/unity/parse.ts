@@ -1,5 +1,6 @@
 // Parsing Unity batch-mode output: compile logs and NUnit test results.
 import type { CheckSummary } from "@shared/wave";
+import { licenceFailure } from "./licence";
 
 export type CheckError = CheckSummary["errors"][number];
 
@@ -38,7 +39,9 @@ export function lastErrorLines(log: string, max = 15): string[] {
 
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-function unexpectedExit(headline: string, log: string, logPath?: string): CheckSummary {
+function unexpectedExit(headline: string, log: string, exitCode: number | null, logPath?: string): CheckSummary {
+  const licence = licenceFailure(log, exitCode);
+  if (licence) return { ok: false, headline: licence, errors: [], logPath };
   const tail = lastErrorLines(log).map((message) => ({ message }));
   return { ok: false, headline, errors: tail.length ? tail : [{ message: "No error lines in the log." }], logPath };
 }
@@ -47,7 +50,7 @@ function unexpectedExit(headline: string, log: string, logPath?: string): CheckS
 export function summarizeCompile(log: string, exitCode: number | null, logPath?: string): CheckSummary {
   const errors = parseCompileErrors(log);
   if (errors.length) return { ok: false, headline: plural(errors.length, "compile error"), errors, logPath };
-  if (exitCode !== 0) return unexpectedExit(`Unity exited with code ${exitCode ?? "unknown"} and no compile errors`, log, logPath);
+  if (exitCode !== 0) return unexpectedExit(`Unity exited with code ${exitCode ?? "unknown"} and no compile errors`, log, exitCode, logPath);
   return { ok: true, headline: `Compile OK (${plural(countCompileWarnings(log), "warning")})`, errors: [], logPath };
 }
 
@@ -129,7 +132,7 @@ export function summarizeTests(
   const errors = parseCompileErrors(log);
   if (errors.length) return { ok: false, headline: plural(errors.length, "compile error"), errors, logPath };
   const r = xml ? parseNUnitXml(xml) : null;
-  if (!r) return unexpectedExit(`No ${label} test results (Unity exit code ${exitCode ?? "unknown"})`, log, logPath);
+  if (!r) return unexpectedExit(`No ${label} test results (Unity exit code ${exitCode ?? "unknown"})`, log, exitCode, logPath);
   const tests = { passed: r.passed, failed: r.failed, skipped: r.skipped };
   const timing = { durations: r.cases, ...(r.durationSec !== undefined ? { durationSec: r.durationSec } : {}) };
   if (r.failed > 0) {

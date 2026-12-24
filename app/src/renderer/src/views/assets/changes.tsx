@@ -342,7 +342,8 @@ export function ChangePanel({ projectId, asset, onLaunched, onCancel }: ChangePa
 
 export interface ChangeCardProps {
   projectId: string;
-  asset: AssetInfo;
+  /** Null for a change that isn't about one asset ("Show models built in code"): no preview, and the export is offered after the merge. */
+  asset: AssetInfo | null;
   worker: WorkerView;
   title: string;
   onDismiss: () => void;
@@ -461,7 +462,7 @@ export function ChangeCard({ projectId, asset, worker: w, title, onDismiss, onMe
         </p>
       ) : null}
 
-      {w.state === "done" || merged ? <ChangePreview projectId={projectId} asset={asset} workerId={w.id} /> : null}
+      {asset && (w.state === "done" || merged) ? <ChangePreview projectId={projectId} asset={asset} workerId={w.id} /> : null}
       {summary && (w.state === "done" || merged) ? (
         <div className="change-summary" aria-label="What your Claude did">
           <span className="label">What your Claude did</span>
@@ -472,11 +473,20 @@ export function ChangeCard({ projectId, asset, worker: w, title, onDismiss, onMe
       {merged ? (
         <div className="change-merged">
           <span>Merged into dev.</span>
-          {asset.source === "export" && !mac ? (
+          {(!asset || asset.source === "export") && !mac ? (
             <>
-              <span className="muted small">Export the models again to see the new version everywhere.</span>
-              <button type="button" className="btn small" onClick={onExportAgain}>
-                Export again
+              <span className="muted small">
+                {asset ? "Export the models again to see the new version everywhere." : "Export the models now to see the ones built in code."}
+              </span>
+              <button
+                type="button"
+                className={asset ? "btn small" : "btn primary small"}
+                onClick={() => {
+                  onExportAgain();
+                  if (!asset) onDismiss();
+                }}
+              >
+                {asset ? "Export again" : "Export models"}
               </button>
             </>
           ) : null}

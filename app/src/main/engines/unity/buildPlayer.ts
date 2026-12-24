@@ -6,6 +6,7 @@ import { join } from "node:path";
 import type { CheckSummary } from "@shared/wave";
 import type { PlayerBuildOptions, PlayerBuildResult } from "../../contracts";
 import { LEGACY_EDITOR_SCRIPTS, LOG_PREFIX, removeLeftoverScript } from "./leftovers";
+import { licenceFailure } from "./licence";
 import { lastErrorLines, parseCompileErrors } from "./parse";
 
 /** Where the build script goes, relative to the project. */
@@ -132,6 +133,8 @@ export function summarizeBuild(log: string, exitCode: number | null, exeExists: 
   }
   const tagged = log.split(/\r?\n/).filter((l) => l.includes(BUILD_LOG_TAG)).map((l) => l.trim());
   const reason = tagged.at(-1)?.replace(BUILD_LOG_TAG, "").trim();
+  const licence = reason ? null : licenceFailure(log, exitCode);
+  if (licence) return { ok: false, headline: licence, errors: [], logPath };
   const headline =
     exitCode === 0 ? "Unity finished but didn't produce the game exe" : `Unity couldn't build the game (exit code ${exitCode ?? "unknown"})`;
   const lines = reason ? [reason] : lastErrorLines(log, 5);

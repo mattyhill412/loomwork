@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { AssetsChannels, AssetsExportChannels, type AssetExportUpdate } from "@shared/wave6";
 import { AssetChangeChannels } from "@shared/wave7";
+import { AssetCoverageChannels } from "@shared/wave17";
 import type { EnginePack } from "../contracts";
 import type { Project, Store } from "../store";
 import { createAssetsService, type AssetsService } from "./service";
@@ -24,7 +25,7 @@ export function registerAssetsIpc(ipc: IpcMainLike, assets: AssetsService): void
     if (typeof workerId !== "number" || !Number.isInteger(workerId)) throw new Error("workerId must be an integer");
     return assets.previewChange(str(projectId, "projectId"), workerId, str(assetPath, "assetPath"));
   });
-
+  ipc.handle(AssetCoverageChannels.coverage, (_e, projectId: unknown) => assets.coverage(str(projectId, "projectId")));
 }
 
 interface WindowLike {

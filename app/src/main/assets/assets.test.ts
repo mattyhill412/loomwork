@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { AssetExportUpdate } from "@shared/wave6";
 import { AssetsChannels, AssetsExportChannels } from "@shared/wave6";
 import { AssetChangeChannels } from "@shared/wave7";
+import { AssetCoverageChannels } from "@shared/wave17";
 import { fakePack, makeRepos, type FakePack, type TestRepos } from "../commander/testkit";
 import { createUnityBatchRunner, EXPORT_SCRIPT_PATH, exportUnityModels } from "../engines/unity/assetExport";
 import { UnityGate } from "../engines/unity/gate";
@@ -365,6 +366,25 @@ describe("model export", () => {
     expect((await service.index(project.id)).assets.some((a) => a.path === "export/a.glb")).toBe(true);
   });
 
+  it("lists the models an export left out, and the code it doesn't show", async () => {
+    await setup({ FAKE_EXPORT_RESULT: "some-failed" });
+    const cs = (name: string): string => `static class ${name}Builder { public static GameObject Build() { return GameObject.CreatePrimitive(0); } }`;
+    put(project.path, "Assets/Scripts/Enemies/Frog.cs", cs("Frog"));
+    put(project.path, "Assets/Scripts/Enemies/Newt.cs", cs("Newt"));
+    put(project.path, "Assets/Scripts/Props/Barrel.cs", cs("Barrel"));
+    const before = await service.coverage(project.id);
+    expect(before).toMatchObject({ aboutMissing: 3, hasProvider: false, readyToExport: false, truncated: false });
+    put(project.path, "Assets/Editor/Models.cs", "static class Models { public static object LoomworkAssets() { return NewtBuilder.Build(); } }");
+    expect(await service.coverage(project.id)).toMatchObject({ aboutMissing: 2, hasProvider: true, readyToExport: true });
+
+    expect(await service.export(project.id)).toMatchObject({ ok: true, count: 2, failed: 1 });
+    expect((await service.index(project.id)).exportFailures).toEqual([
+      { key: "Props/Barrel", source: "code", reason: "NullReferenceException: no lid", provider: "Game.Models.LoomworkAssets" },
+    ]);
+    // "Frog Boss" is exported, the barrel failed (it's listed with its reason) and the provider has the newt.
+    expect(await service.coverage(project.id)).toMatchObject({ missing: [], aboutMissing: 0, readyToExport: false });
+  });
+
   it("joins a running export instead of starting a second one", async () => {
     let calls = 0;
     let release!: () => void;
@@ -407,7 +427,7 @@ describe("registerAssetsIpc", () => {
       exportDir: () => "",
     } as unknown as AssetsService;
     registerAssetsIpc({ handle: (c, l) => handlers.set(c, l) }, svc);
-    expect([...handlers.keys()].sort()).toEqual([AssetsChannels.file, AssetsChannels.index, AssetsExportChannels.export, AssetChangeChannels.preview].sort());
+    expect([...handlers.keys()].sort()).toEqual([AssetsChannels.file, AssetsChannels.index, AssetsExportChannels.export, AssetChangeChannels.preview, AssetCoverageChannels.coverage].sort());
     await handlers.get(AssetsChannels.file)!({}, "p1", "Assets/a.png");
     await handlers.get(AssetsExportChannels.export)!({}, "p1");
     expect(calls).toEqual([["file", "p1", "Assets/a.png"], ["export", "p1"]]);

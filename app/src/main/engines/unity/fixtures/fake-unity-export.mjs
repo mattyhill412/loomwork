@@ -2,6 +2,7 @@
 // Env:
 //   FAKE_EXPORT_RESULT   "ok" (write a GLB and manifest.json), "nomanifest" (exit 0, nothing), "fail" (exit 1), "compile" (exit 1, compile error),
 //                        "textured" (one real GLB laid out like the exporter's, with a texture and vertex colours: fake-glb.mjs)
+//                        "some-failed" (as "ok", plus failures.json with one model that threw)
 //   FAKE_EXPORT_RECORD   path to write {argv, cwd, scriptExists, script} as JSON
 //   FAKE_EXPORT_HANG     "1" to keep running (timeout tests); "after-quit" to export, log the quit line, then never exit
 // -loomworkOnly <key or name> limits the export to the matching model. Each GLB's text ends with the contents of
@@ -54,11 +55,15 @@ const wanted = (m) =>
 
 if (env.FAKE_EXPORT_HANG === "1") {
   setInterval(() => {}, 1000);
-} else if (result === "ok") {
+} else if (result === "ok" || result === "some-failed") {
   mkdirSync(out, { recursive: true });
   const picked = MODELS.filter(wanted);
   for (const m of picked) writeFileSync(join(out, m.entry.file), m.bytes + extra);
   writeFileSync(join(out, "manifest.json"), JSON.stringify(picked.map((m) => m.entry)));
+  if (result === "some-failed") {
+    const failure = { key: "Props/Barrel", source: "code", reason: "NullReferenceException: no lid", provider: "Game.Models.LoomworkAssets" };
+    writeFileSync(join(out, "failures.json"), JSON.stringify([failure]));
+  }
   const quit = env.FAKE_EXPORT_HANG === "after-quit" ? "Batchmode quit successfully invoked - shutting down!\n" : "";
   say("[LoomworkAssetExport] Exported " + picked.length + " models to " + out + "\n" + quit);
   process.exitCode = 0;
