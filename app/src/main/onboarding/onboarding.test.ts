@@ -89,12 +89,16 @@ describe("agentChecks", () => {
     expect(byId(key, "git.installed")).toMatchObject({ status: "ok", detail: "git version 2.47.1.windows.1" });
   });
 
-  it("git missing: install steps with the winget command and download link", async () => {
+  it("git missing: the install steps for this computer", async () => {
     const checks = await setup({ gitVersion: async () => null }).o.agentChecks();
     const g = byId(checks, "git.installed");
     expect(g.status).toBe("fail");
-    expect(g.fix?.some((s) => s.command === "winget install --id Git.Git -e")).toBe(true);
-    expect(g.fix?.some((s) => s.url === "https://git-scm.com/download/win")).toBe(true);
+    if (process.platform === "darwin") {
+      expect(g.fix?.some((s) => s.command === "xcode-select --install")).toBe(true);
+    } else {
+      expect(g.fix?.some((s) => s.command === "winget install --id Git.Git -e")).toBe(true);
+      expect(g.fix?.some((s) => s.url === "https://git-scm.com/download/win")).toBe(true);
+    }
   });
 });
 

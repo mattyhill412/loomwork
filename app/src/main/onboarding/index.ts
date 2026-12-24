@@ -17,6 +17,7 @@ import { resolveGit } from "../git/macGit";
 import { explainAgentFailure } from "./explain";
 import { INSTALL_CLAUDE_FIX, INSTALL_GIT_FIX, SIGN_IN_FIX } from "./fixes";
 import { PRODUCT_NAME } from "@shared/wave14";
+import { deviceName } from "@shared/wave16";
 
 export { explainAgentFailure } from "./explain";
 
@@ -173,7 +174,7 @@ export function createOnboarding(deps: OnboardingDeps): Onboarding {
         });
       }
     } else {
-      out.push({ id: "claude.installed", label: "Claude Code is installed", status: "fail", detail: "Not found on this PC", fix: INSTALL_CLAUDE_FIX });
+      out.push({ id: "claude.installed", label: "Claude Code is installed", status: "fail", detail: `Not found on this ${deviceName(process.platform)}`, fix: INSTALL_CLAUDE_FIX });
       out.push({ id: "claude.signedIn", label: "Your Claude is signed in", status: "skipped", detail: "Install Claude Code first" });
     }
     out.push(
