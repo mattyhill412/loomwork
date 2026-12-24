@@ -90,10 +90,12 @@ export function createGitView(deps: GitViewDeps): GitViewApi & GitStatusApi {
     const parsed = parseRefs(refs.out);
     if (refs.needsAheadBehind) await fillAheadBehind(g, parsed.branches);
     const remoteUrl = remote.code === 0 ? remote.stdout.trim() || null : null;
+    // A repo with no commits has a branch, but no ref for it yet.
+    const unborn = log.code !== 0 && !parsed.branch ? await g.exec(["symbolic-ref", "--quiet", "--short", "HEAD"]) : null;
     return {
       projectId,
       isRepo: true,
-      branch: parsed.branch,
+      branch: parsed.branch ?? (unborn?.code === 0 ? unborn.stdout.trim() : null),
       remoteUrl,
       remoteWebUrl: githubWebUrl(remoteUrl),
       branches: parsed.branches,

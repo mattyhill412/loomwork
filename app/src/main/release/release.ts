@@ -266,7 +266,7 @@ export function createRelease(deps: ReleaseDeps): Release {
     } else if (entries.length > 0) {
       suggested = { bump: "patch", next: bumpVersion(latest, "patch"), why: `No waves shipped since ${latest ?? "the start"}, only hand-made commits, so a patch.` };
     } else {
-      suggested = { bump: "letter", next: bumpVersion(latest, "letter"), why: `Nothing new on dev since ${latest}.` };
+      suggested = { bump: "letter", next: bumpVersion(latest, "letter"), why: `Nothing new on dev since ${latest ?? "the start"}.` };
       if (head) blockers.push(`Nothing new on dev since ${latest ?? "the start"}.`);
     }
 

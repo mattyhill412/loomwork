@@ -65,6 +65,11 @@ describe("gitStatus", () => {
 });
 
 describe("gitOverview", () => {
+  it("names the branch of a repo with no commits yet", async () => {
+    const g = await initRepo();
+    expect(await view(g.repoPath).gitOverview("p1")).toMatchObject({ isRepo: true, branch: "dev", commits: [], branches: [] });
+  });
+
   it("lists branch kinds with ahead/behind for task branches", async () => {
     const g = await initRepo();
     await commit(g, "a.txt", "1", "first");

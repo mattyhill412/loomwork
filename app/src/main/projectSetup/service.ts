@@ -212,7 +212,14 @@ export function createProjectSetup(deps: ProjectSetupDeps): ProjectSetupApi {
     const clean = status.code === 0 && status.stdout.trim() === "";
     const hasDev = dev.code === 0;
     if (hasDev) checks.push(ok(CHECK.gitDev, "There's a dev branch", branch === "dev" ? "You're on dev." : `You're on ${branch || "a detached HEAD"}.`));
-    else {
+    else if (branch === "dev") {
+      // Checked out, but git only creates the branch with its first commit.
+      checks.push(
+        bad(CHECK.gitDev, "There's a dev branch", "fail", `dev has no commits yet. ${PRODUCT_NAME} merges work into dev, so it needs a first one.`, [
+          { text: "Commit what's in the project now:", command: `cd "${p.path}"\ngit add -A\ngit commit -m "First commit"` },
+        ]),
+      );
+    } else {
       checks.push(
         bad(CHECK.gitDev, "There's a dev branch", "fail", `No dev branch yet${branch ? ` (you're on ${branch})` : ""}. ${PRODUCT_NAME} merges work into dev.`, [
           { text: `Create dev from ${branch || "your current branch"} and switch to it:`, command: `cd "${p.path}"\ngit switch -c dev` },
