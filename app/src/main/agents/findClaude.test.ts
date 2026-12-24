@@ -51,6 +51,14 @@ describe("findClaude", () => {
     expect(r).toMatchObject({ found: true, path: "C:\\Users\\u\\.local\\bin\\claude.exe" });
   });
 
+  it("on a Mac looks in PATH, the native installer, Homebrew on both prefixes and npm's global folder", async () => {
+    const mac = (o: Partial<FindClaudeDeps>) => findClaude(deps({ platform: "darwin", homedir: () => "/Users/u", ...o }));
+    const usual = ["/Users/u/.local/bin/claude", "/opt/homebrew/bin/claude", "/usr/local/bin/claude", "/Users/u/.npm-global/bin/claude"];
+    expect(await mac({})).toEqual({ found: false, searched: usual });
+    for (const path of usual) expect(await mac({ exists: (p) => p === path })).toMatchObject({ found: true, path });
+    expect(await mac({ where: async () => ["/x/claude"], exists: () => true })).toMatchObject({ path: "/x/claude" });
+  });
+
   it("survives a failing PATH lookup and a failing --version", async () => {
     const r = await findClaude(
       deps({

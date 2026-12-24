@@ -1,5 +1,5 @@
 // unity-light: gentler background processes. Unity batch runs and worker/commander Claude runs start at below-normal
-// priority (Windows only, setting `unity.lowPriority`, default on), and Unity batch runs can get `-job-worker-count <N>`
+// priority (Windows and Mac, setting `unity.lowPriority`, default on), and Unity batch runs can get `-job-worker-count <N>`
 // (setting `unity.jobWorkers`, default Auto: no flag). Both settings are read live at each spawn.
 import { constants as osConstants, setPriority as osSetPriority } from "node:os";
 import { UNITY_JOB_WORKERS_KEY, UNITY_JOB_WORKER_FLAG, UNITY_LOW_PRIORITY_KEY, jobWorkersOf, lowPriorityOf, type UnityJobWorkers } from "@shared/wave13";
@@ -46,9 +46,9 @@ export const lowPriorityOn = (): boolean => lowPriorityOf(readSafe(UNITY_LOW_PRI
 /** Unity's job worker thread limit right now, or null for Auto. */
 export const liveJobWorkers = (): UnityJobWorkers | null => jobWorkersOf(readSafe(UNITY_JOB_WORKERS_KEY));
 
-/** Sets a process to below-normal priority on Windows. Never throws; true when it was set. */
+/** Sets a process to below-normal priority on Windows and Mac (its children inherit it). Never throws; true when it was set. */
 export function lowerPriority(pid: number | undefined, deps: PriorityDeps = priorityDeps ?? realPriorityDeps()): boolean {
-  if (deps.platform !== "win32" || typeof pid !== "number" || !Number.isInteger(pid) || pid <= 0) return false;
+  if ((deps.platform !== "win32" && deps.platform !== "darwin") || typeof pid !== "number" || !Number.isInteger(pid) || pid <= 0) return false;
   try {
     deps.setPriority(pid, deps.belowNormal);
     return true;

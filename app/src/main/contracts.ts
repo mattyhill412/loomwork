@@ -89,6 +89,16 @@ export interface EnginePack {
   parallelTestSlots?(): number;
 }
 
+// --- mac-core (Wave 16): engines that can't run on this computer. Append-only. ---
+
+export interface EnginePack {
+  /**
+   * Why this pack can't run its engine on this computer, or null when it can. Callers ask before they make copies or
+   * start anything; check, runTests and buildPlayer refuse with the same words. Absent means it can.
+   */
+  runRefusal?(): string | null;
+}
+
 // --- run-all-progress (Wave 10): live test counts while a test platform runs. Append-only. ---
 import type { TestCountProgress } from "@shared/wave10";
 

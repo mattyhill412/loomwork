@@ -31,6 +31,8 @@ export interface CrashWatch {
 
 export function startCrashWatch(deps: CrashWatchDeps): CrashWatch {
   const history = createCrashHistory({ settings: deps.settings, now: deps.now });
+  // mac-core: crash history reads the Windows System log, so a Mac keeps no marker and records nothing.
+  if (deps.platform === "darwin") return { history, ready: Promise.resolve(), stop() {} };
   const marker = createSessionMarker({ dir: deps.userData, now: deps.now, pid: deps.pid });
   const leftover: SessionMarker | null = (() => {
     try {

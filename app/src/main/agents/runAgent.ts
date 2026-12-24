@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { AgentEvent, AgentUsage } from "@shared/ipc";
 import { killTree, type ClaudeCommand } from "./exec";
 import { LineSplitter, parseLine } from "./parser";
+import { ownTree, TREE_SPAWN } from "./processTree";
 import { recordUsageTag, type UsageTagInfo } from "../usage/tags";
 import { applyLowPriority } from "../engines/unity/lightLoad"; // unity-light
 
@@ -116,8 +117,10 @@ export function runAgent(opts: RunAgentOptions): AgentHandle {
     env: { ...process.env, ...opts.claude.env },
     windowsHide: true,
     stdio: ["pipe", "pipe", "pipe"],
+    ...TREE_SPAWN,
   });
-  applyLowPriority(child.pid); // unity-light: below-normal priority unless Settings > Unity turns it off (no-op off Windows)
+  ownTree(child);
+  applyLowPriority(child.pid); // unity-light: below-normal priority unless Settings > Unity turns it off (Windows and Mac)
 
   child.stdin.on("error", () => {}); // EPIPE if claude exits before reading the prompt.
   child.stdin.end(opts.prompt, "utf8");

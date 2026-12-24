@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { delimiter, dirname, isAbsolute } from "node:path";
 import { getGitExecutable } from "../../git";
 import { killTree } from "../../agents/exec";
+import { ownTree, TREE_SPAWN } from "../../agents/processTree";
 
 /** How to start Unity. In the app: { path: "...\Unity.exe" }. In tests: node + the fake Unity script. */
 export interface UnityCommand {
@@ -26,7 +27,8 @@ export type ProcessRunner = (file: string, args: string[], opts: SpawnOptions) =
 export const spawnProcess: ProcessRunner = (file, args, opts) =>
   new Promise((resolve) => {
     if (opts.signal?.aborted) return resolve(null);
-    const child = spawn(file, args, { cwd: opts.cwd, env: opts.env, windowsHide: true, stdio: "ignore" });
+    const child = spawn(file, args, { cwd: opts.cwd, env: opts.env, windowsHide: true, stdio: "ignore", ...TREE_SPAWN });
+    ownTree(child);
     opts.onSpawn?.(child.pid);
     const onAbort = (): void => killTree(child.pid, () => child.kill());
     opts.signal?.addEventListener("abort", onAbort, { once: true });

@@ -115,6 +115,8 @@ export function createAssetsService(deps: AssetsServiceDeps): AssetsService {
   const unityPack = (p: Project): EnginePack => {
     const pack = deps.enginePackFor(p);
     if (!pack || p.engine !== "unity") throw new AssetsError(`${PRODUCT_NAME} can only export models from Unity projects.`);
+    const refusal = pack.runRefusal?.(); // mac-core: before any copy is made
+    if (refusal) throw new AssetsError(refusal);
     return pack;
   };
 
@@ -236,6 +238,8 @@ export function createAssetsService(deps: AssetsServiceDeps): AssetsService {
   async function previewModel(p: Project, w: Worker, worktree: string, assetPath: string, out: string, rel: string): Promise<AssetChangePreview> {
     const file = assetPath.slice("export/".length);
     if (!/^[^/\\]+\.glb$/i.test(file)) throw new AssetPathError();
+    const refusal = deps.enginePackFor(p)?.runRefusal?.();
+    if (refusal) return { ok: false, count: 0, error: refusal, finishedAt: now().toISOString() };
     const pack = unityPack(p);
     const dev = (await readManifest(exportDir(p.id)))?.find((e) => e.file.toLowerCase() === file.toLowerCase());
     const only = dev?.providerKey || (dev ? `${dev.area}/${dev.name}` : file.replace(/\.glb$/i, ""));

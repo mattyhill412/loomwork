@@ -21,6 +21,8 @@ export interface RealCapturerOptions {
   startupMs?: number;
   count?: number;
   intervalMs?: number;
+  /** Screenshots are Windows only: elsewhere the game isn't started (default: this machine's). */
+  platform?: NodeJS.Platform;
 }
 
 /** PowerShell: waits for the process's main window, then saves `Count` PNGs of it. Prints each saved path. */
@@ -84,6 +86,7 @@ export function createRealCapturer(o: RealCapturerOptions = {}): ScreenshotCaptu
   const count = o.count ?? 3;
   const intervalMs = o.intervalMs ?? 1_500;
   return async (exePath, outDir, { signal, log }) => {
+    if ((o.platform ?? process.platform) !== "win32") return [];
     await mkdir(outDir, { recursive: true });
     const script = join(outDir, "capture.ps1");
     await writeFile(script, CAPTURE_SCRIPT, "utf8");

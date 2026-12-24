@@ -1,6 +1,7 @@
 // Compile errors from a manual edit's own check, with file, line and column, for the Code view.
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
+import { realPathOf } from "../paths/realPath";
 import type { CheckSummary } from "@shared/wave";
 import type { ManualEditError } from "@shared/wave7";
 
@@ -12,7 +13,8 @@ const ANY_ERROR = /error CS\d+/;
 export function projectRelative(root: string, file: string): string {
   let f = file.trim().replace(/^["']|["']$/g, "");
   if (isAbsolute(f) || /^[a-zA-Z]:[\\/]/.test(f)) {
-    const rel = relative(resolve(root), resolve(f));
+    const real = process.platform === "win32" ? resolve : realPathOf;
+    const rel = relative(real(root), real(f));
     if (rel && !rel.startsWith("..") && !isAbsolute(rel)) f = rel;
   }
   return f.replace(/\\/g, "/").replace(/^\.\//, "");

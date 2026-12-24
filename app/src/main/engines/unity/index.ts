@@ -28,6 +28,7 @@ import { summarizeCompile, summarizeTests } from "./parse";
 import { discoverRootNamespace, quickScopeFor } from "./quickTests";
 import { partialTestCounts, sameCounts } from "./progress"; // run-all-progress
 import type { TestCountProgress } from "@shared/wave10";
+import { UNITY_ON_MAC_NOTE } from "@shared/wave16";
 import {
   defaultGitDirs,
   envWithPath,
@@ -61,6 +62,8 @@ export interface UnityPackOptions {
   timeoutMs?: (kind: UnityRunKind) => number | undefined;
   /** Cleans up a killed Unity's import workers (tests: a fake). */
   killImportWorkers?: ImportWorkerKiller;
+  /** mac-core: on "darwin" every Unity run is refused (default: this machine's). */
+  platform?: NodeJS.Platform;
   /** run-all-progress: how often the results XML is read for live counts when a caller asks for progress (default 2 s). */
   progressPollMs?: number;
 }
@@ -90,6 +93,8 @@ export function createUnityPack(opts: UnityPackOptions = {}): EnginePack {
   const editorOpen = opts.isEditorOpen ?? isEditorOpen;
   const warn = opts.warn ?? ((m: string) => console.warn(`[unity] ${m}`));
 
+  const refusal = (opts.platform ?? process.platform) === "darwin" ? UNITY_ON_MAC_NOTE : null;
+
   const findEditor = (projectPath: string) => findUnityEditor(projectPath, roots);
 
   const quitGraceMs = opts.quitGraceMs ?? DEFAULT_QUIT_GRACE_MS;
@@ -109,6 +114,7 @@ export function createUnityPack(opts: UnityPackOptions = {}): EnginePack {
     signal: AbortSignal | undefined,
     summarize: (code: number | null) => Promise<CheckSummary>,
   ): Promise<CheckSummary> {
+    if (refusal) return fail(refusal);
     if (editorOpen(projectPath)) {
       return fail(EDITOR_OPEN_HEADLINE, `A Unity Editor already has ${projectPath} open; close it or check a worktree instead.`);
     }
@@ -158,7 +164,10 @@ export function createUnityPack(opts: UnityPackOptions = {}): EnginePack {
 
     findEditor,
 
+    runRefusal: () => refusal,
+
     async prepareWorktree(mainPath, worktreePath) {
+      if (refusal) return; // Library/ is only for Unity, and Unity won't run here
       const src = join(mainPath, "Library");
       if (!existsSync(src)) return;
       const code = await robocopy(src, join(worktreePath, "Library"), LIBRARY_ROBOCOPY_FLAGS);
@@ -175,6 +184,7 @@ export function createUnityPack(opts: UnityPackOptions = {}): EnginePack {
     },
 
     async runTests(projectPath, mode, o) {
+      if (refusal) return fail(refusal);
       const platform = mode === "edit" ? "EditMode" : "PlayMode";
       const logPath = join(projectPath, "Logs", `${LOG_PREFIX}tests-${platform}.log`);
       const results = join(projectPath, "Logs", `${LOG_PREFIX}tests-${platform}.xml`);
@@ -223,7 +233,8 @@ export function createUnityPack(opts: UnityPackOptions = {}): EnginePack {
     },
 
     // Wave 5 (builds): Windows player build via a temporary editor script (buildPlayer.ts).
-    buildPlayer(projectPath, outDir, o) {
+    async buildPlayer(projectPath, outDir, o) {
+      if (refusal) return { ok: false, error: refusal };
       return buildUnityPlayer(projectPath, outDir, o, (args, signal, summarize) => runUnity(projectPath, "build", args, signal, summarize), editorOpen);
     },
 

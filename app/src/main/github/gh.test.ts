@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { join, win32 } from "node:path";
 import { describe, expect, it } from "vitest";
 import { assertAllowedGhArgs, findGh, GH_ENV, GhRefusedError, ghStatus, parseGhAuthStatus, runGh, runGhJson, type FindGhDeps } from "./gh";
 import { fakeGh, json } from "./testkit";
@@ -122,9 +122,9 @@ describe("findGh", () => {
     expect(r).toEqual({ found: true, path: "C:\\y\\gh.exe" });
   });
   it("falls back to the usual install folders", async () => {
-    const msi = join("C:\\Program Files", "GitHub CLI", "gh.exe");
+    const msi = win32.join("C:\\Program Files", "GitHub CLI", "gh.exe");
     expect(await findGh(deps({ exists: (p) => p === msi }))).toEqual({ found: true, path: msi });
-    const user = join("C:\\Users\\me\\AppData\\Local", "Programs", "GitHub CLI", "gh.exe");
+    const user = win32.join("C:\\Users\\me\\AppData\\Local", "Programs", "GitHub CLI", "gh.exe");
     expect(await findGh(deps({ exists: (p) => p === user }))).toEqual({ found: true, path: user });
   });
   it("reports where it looked when gh is missing", async () => {

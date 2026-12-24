@@ -5,9 +5,10 @@
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { posix, win32 } from "node:path";
 import type { GithubStatus } from "@shared/wave12";
 import { PRODUCT_NAME } from "@shared/wave14";
+import { pathPending } from "../paths/shellPath";
 
 /** How to start gh. In the app: { path: "...\gh.exe" }. In tests: node + the fake gh script. */
 export interface GhCommand {
@@ -51,6 +52,8 @@ export function assertAllowedGhArgs(args: readonly string[]): void {
 /** Runs gh without a shell, with the no-prompt env and a time limit. Resolves (never rejects) unless the args are refused. */
 export function runGh(cmd: GhCommand, args: string[], opts: { timeoutMs?: number } = {}): Promise<GhResult> {
   assertAllowedGhArgs(args);
+  const wait = pathPending();
+  if (wait) return wait.then(() => runGh(cmd, args, opts));
   const timeout = opts.timeoutMs ?? GH_TIMEOUT_MS;
   return new Promise((resolve) => {
     execFile(
@@ -101,13 +104,15 @@ export interface FindGhDeps {
 }
 
 export const defaultFindGhDeps: FindGhDeps = {
-  where: () =>
-    new Promise((resolve) => {
+  where: async () => {
+    await pathPending();
+    return new Promise((resolve) => {
       const [file, args] = process.platform === "win32" ? ["where", ["gh"]] : ["which", ["-a", "gh"]];
       execFile(file, args, { timeout: 10_000, windowsHide: true }, (err, stdout) =>
         resolve(err ? [] : String(stdout).split(/\r?\n/).map((l) => l.trim()).filter(Boolean)),
       );
-    }),
+    });
+  },
   exists: (p) => existsSync(p),
   homedir: () => homedir(),
   platform: process.platform,
@@ -122,6 +127,7 @@ export const defaultFindGhDeps: FindGhDeps = {
 export async function findGh(deps: FindGhDeps = defaultFindGhDeps): Promise<GhInfo> {
   const fromPath = await deps.where().catch(() => [] as string[]);
   const win = deps.platform === "win32";
+  const { join } = win ? win32 : posix;
   const extra: string[] = [];
   if (win) {
     const env = deps.env;

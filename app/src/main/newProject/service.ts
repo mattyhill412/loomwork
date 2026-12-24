@@ -31,6 +31,7 @@ import { SETTINGS_PREFIX } from "../projectSetup/service";
 import { orderEditors } from "./editors";
 import { UNITY_GITATTRIBUTES, UNITY_GITIGNORE } from "./files";
 import { LEGACY_PRODUCT_NAME, PRODUCT_NAME } from "@shared/wave14";
+import { UNITY_ON_MAC_NOTE } from "@shared/wave16";
 
 /** Settings key for the last location used. */
 export const LAST_LOCATION_KEY = "newProject.lastLocation";
@@ -66,6 +67,8 @@ export interface NewProjectDeps {
   logPollMs?: number;
   newId?(): string;
   now?(): Date;
+  /** On "darwin" creating is refused (default: this machine's). */
+  platform?: NodeJS.Platform;
 }
 
 export interface NewProjectService {
@@ -101,6 +104,7 @@ export function createNewProjectService(deps: NewProjectDeps): NewProjectService
   const killWorkers = deps.killImportWorkers ?? killImportWorkers;
   const gitFor = deps.git ?? ((p: string) => defaultGit(p));
   const now = deps.now ?? (() => new Date());
+  const platform = deps.platform ?? process.platform;
   const newId = deps.newId ?? randomUUID;
   const runs = new Map<string, NewProjectRun>();
   const passes = new Map<string, Promise<void>>();
@@ -334,6 +338,7 @@ export function createNewProjectService(deps: NewProjectDeps): NewProjectService
     checkPath,
 
     async create(req) {
+      if (platform === "darwin") throw new Error(UNITY_ON_MAC_NOTE);
       const problems = validateNewProject(req);
       const first = problems.name ?? problems.location ?? problems.editor;
       if (first) throw new Error(first);

@@ -34,6 +34,8 @@ export interface ProcessFact {
   /** From parseUnityCommandLine, e.g. "PlayMode tests". */
   kind: string;
   role: string;
+  /** mac-core: the worker's own Claude (listed on a Mac only), not a Unity run. */
+  agent?: true;
 }
 
 export interface LockFact {
@@ -131,14 +133,33 @@ export function logResult(l: UnityLogFact): string[] {
   return out;
 }
 
-/** Whether this process is one Loomwork may stop: a batch Unity run in the worker's copy or the merge copy. */
+/** Whether this process is one Loomwork may stop: a batch Unity run in the worker's copy or the merge copy, or the worker's own Claude. */
 export const isOurs = (p: ProcessFact): boolean =>
-  p.batchmode && p.kind !== "editor" && (p.place === "worktree" || p.place === "integrate");
+  (p.agent === true && p.place === "worktree") || isOurUnity(p);
+
+const isOurUnity = (p: ProcessFact): boolean =>
+  !p.agent && p.batchmode && p.kind !== "editor" && (p.place === "worktree" || p.place === "integrate");
+
+/**
+ * mac-core: how long ago the worker ended, when that's long enough that its Claude should be gone; else null. A worker
+ * that's starting or running is never called stuck here (Claude can be quiet for a long time while a command runs).
+ */
+function leftoverFor(f: CheckFacts): number | null {
+  const { state, finishedAt } = f.worker;
+  if (state === "queued" || state === "starting" || state === "running" || f.selfMerging || !finishedAt) return null;
+  const since = f.now - Date.parse(finishedAt);
+  return since > QUIT_QUIET_MS ? since : null;
+}
 
 /** Marks stuck processes: Unity said it was quitting, the log has been quiet 2+ min, and it's still alive. */
 export function withProblems(f: CheckFacts): WorkerCheckProcess[] {
   return f.processes.map((p) => {
     const out: WorkerCheckProcess = { name: p.name, pid: p.pid, startedAt: p.startedAt, role: p.role };
+    if (p.agent) {
+      const left = leftoverFor(f);
+      if (left !== null) out.problem = `Its worker ended ${ago(left)} ago but it's still running`;
+      return out;
+    }
     if (!isOurs(p)) return out;
     const log = logFor(p, f.logs);
     if (log && log.quitInvoked && f.now - log.mtimeMs > QUIT_QUIET_MS) {
@@ -213,7 +234,7 @@ export function decide(f: CheckFacts): WorkerCheckResult {
     for (const a of bg.actions) if (!all.some((b) => b.action === a.action)) all.push(a);
     return { ...base, verdict, headline, details: [...details, ...bg.details], actions: all };
   };
-  const ours = f.processes.filter(isOurs);
+  const ours = f.processes.filter(isOurUnity);
   const agentQuiet = f.agentLog ? f.now - f.agentLog.mtimeMs : null;
   const lastStep = f.agentLog?.lastStep ?? w.lastText;
 
@@ -252,6 +273,14 @@ export function decide(f: CheckFacts): WorkerCheckResult {
   const stuck = processes.find((p) => p.problem);
   if (stuck) {
     const fact = f.processes.find((p) => p.pid === stuck.pid)!;
+    if (fact.agent) {
+      return result(
+        "stalled",
+        "The worker ended, but its Claude is still running.",
+        [`${fact.role} (pid ${fact.pid}): ${stuck.problem}.`, "Stopping it doesn't change the worker's files or commits."],
+        [{ label: "Stop stuck process", action: "stop-stuck-process", pid: fact.pid }, openLog],
+      );
+    }
     const log = logFor(fact, f.logs);
     const inMerge = fact.place === "integrate";
     return result(

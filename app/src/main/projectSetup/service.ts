@@ -10,7 +10,8 @@ import type { ClaudeInfo } from "@shared/ipc";
 import { CHECK, checkApplies, prefillAnswers } from "@shared/projectSetup";
 import type { FixStep, ProjectSetupAnswers, ProjectSetupState, SetupApi, SetupCheck } from "@shared/setup";
 import type { CheckSummary, ContextStatus } from "@shared/wave";
-import type { ClaudeCommand, ExecResult } from "../agents/exec";
+import { killTree, type ClaudeCommand, type ExecResult } from "../agents/exec";
+import { ownTree, TREE_SPAWN } from "../agents/processTree";
 import {
   DEFAULT_MCP_URL,
   MCP_JSON_TEMPLATE,
@@ -108,9 +109,11 @@ export const spawnClaude: ClaudeRunner = (cmd, args, prompt, cwd, timeoutMs) =>
       clearTimeout(timer);
       resolve(r);
     };
-    const child = spawn(cmd.path, [...(cmd.prefixArgs ?? []), ...args], { cwd, env: { ...process.env, ...cmd.env }, windowsHide: true });
+    const child = spawn(cmd.path, [...(cmd.prefixArgs ?? []), ...args], { cwd, env: { ...process.env, ...cmd.env }, windowsHide: true, stdio: ["pipe", "pipe", "pipe"], ...TREE_SPAWN });
+    ownTree(child);
     const timer = setTimeout(() => {
-      child.kill();
+      if (process.platform === "win32") child.kill();
+      else killTree(child.pid, () => child.kill());
       done({ code: null, stdout, stderr, error: `No reply after ${Math.round(timeoutMs / 1000)} seconds.` });
     }, timeoutMs);
     child.stdout.setEncoding("utf8").on("data", (d: string) => (stdout += d));

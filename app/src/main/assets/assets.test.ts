@@ -256,6 +256,7 @@ describe("model export", () => {
     updates = [];
     record = join(repos.root, "record.json");
     const run = createUnityBatchRunner({
+      platform: "win32",
       unityCommand: { path: process.execPath, prefixArgs: [fixture], env: { FAKE_EXPORT_RECORD: record, ...env } },
       gate: new UnityGate({ freeMemory: () => 64 * 1024 ** 3 }),
       gitDirs: [],
@@ -266,7 +267,7 @@ describe("model export", () => {
       worktreeRoot: join(repos.root, "wt"),
       assetsDir: join(repos.root, "userData", "assets"),
       git: repos.gitFor,
-      exporter: exporter ?? ((wt, out, signal) => exportUnityModels(wt, out, run, { signal, isEditorOpen: () => false })),
+      exporter: exporter ?? ((wt, out, signal) => exportUnityModels(wt, out, run, { signal, isEditorOpen: () => false, platform: "win32" })),
       emit: (u) => updates.push(u),
       now: () => new Date("2026-11-20T12:00:00Z"),
     });

@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { posix, win32 } from "node:path";
 import type { ClaudeInfo } from "@shared/ipc";
 import { execCapture, runClaude } from "./exec";
 
@@ -32,7 +32,7 @@ export const defaultFindClaudeDeps: FindClaudeDeps = {
 };
 
 /** The npm package's native binary, next to an npm global shim folder (e.g. %APPDATA%\npm). */
-const npmNative = (dir: string): string => join(dir, "node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe");
+const npmNative = (dir: string): string => win32.join(dir, "node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe");
 
 /**
  * Locates the user's installed claude executable, in order:
@@ -40,11 +40,14 @@ const npmNative = (dir: string): string => join(dir, "node_modules", "@anthropic
  * 2. the native installer's %USERPROFILE%\.local\bin\claude.exe;
  * 3. WinGet's %LOCALAPPDATA%\Microsoft\WinGet\Links\claude.exe;
  * 4. an npm global install: the package's native claude.exe beside each claude.cmd shim on PATH, and under %APPDATA%\npm.
+ * On a Mac: PATH (`which -a claude`), then the native installer's ~/.local/bin, Homebrew and npm global on both prefixes
+ * (/opt/homebrew/bin, /usr/local/bin), and ~/.npm-global/bin (the usual npm prefix without sudo).
  * On Windows only .exe is accepted, because we spawn without a shell (a .cmd shim would need one).
  */
 export async function findClaude(deps: FindClaudeDeps = defaultFindClaudeDeps): Promise<ClaudeInfo> {
   const fromPath = await deps.where().catch(() => [] as string[]);
   const win = deps.platform === "win32";
+  const { dirname, join } = win ? win32 : posix;
   const usable = (p: string): boolean => (win ? p.toLowerCase().endsWith(".exe") : true);
   const local = win ? join(deps.homedir(), ".local", "bin", "claude.exe") : join(deps.homedir(), ".local", "bin", "claude");
   const extra: string[] = [];
@@ -54,6 +57,8 @@ export async function findClaude(deps: FindClaudeDeps = defaultFindClaudeDeps): 
     const shimDirs = fromPath.filter((p) => /\.cmd$/i.test(p)).map((p) => dirname(p));
     if (env.APPDATA) shimDirs.push(join(env.APPDATA, "npm"));
     extra.push(...shimDirs.map(npmNative));
+  } else if (deps.platform === "darwin") {
+    extra.push("/opt/homebrew/bin/claude", "/usr/local/bin/claude", join(deps.homedir(), ".npm-global", "bin", "claude"));
   }
   const candidates = [...new Set([...fromPath.filter(usable), local, ...extra])];
   for (const p of candidates) {

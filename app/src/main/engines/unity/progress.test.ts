@@ -37,6 +37,7 @@ describe("partialTestCounts", () => {
 describe("runTests onProgress", () => {
   function packWith(runProcess: ProcessRunner) {
     return createUnityPack({
+      platform: "win32",
       unityCommand: { path: "fake-unity" },
       runProcess,
       gate: new UnityGate({ freeMemory: () => 64 * 1024 ** 3 }),

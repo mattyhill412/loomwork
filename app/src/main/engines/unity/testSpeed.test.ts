@@ -109,6 +109,7 @@ describe("Unity pack test-speed hooks", () => {
     write(join(project, "Assets", "Tests", "PlayMode", "G.Tests.PlayMode.asmdef"), JSON.stringify({ name: "G.Tests.PlayMode", rootNamespace: "G.Tests" }));
     const record = join(temp(), "rec.json");
     const pack = createUnityPack({
+      platform: "win32",
       unityCommand: { path: process.execPath, prefixArgs: [fixture("fake-unity.mjs")], env: { FAKE_UNITY_RESULTS: fixture("results-passed.xml"), FAKE_UNITY_RECORD: record } },
       gate: new UnityGate({ freeMemory: () => 64 * 1024 ** 3 }),
       gitDirs: [],
@@ -133,7 +134,7 @@ describe("Unity pack test-speed hooks", () => {
     const release = await gate.acquire();
     expect(gate.freeSlots()).toBe(1);
     release();
-    expect(createUnityPack({ gate: new UnityGate({ maxConcurrent: 1, freeMemory: () => 64 * GB }) }).parallelTestSlots!()).toBe(1);
+    expect(createUnityPack({ platform: "win32", gate: new UnityGate({ maxConcurrent: 1, freeMemory: () => 64 * GB }) }).parallelTestSlots!()).toBe(1);
   });
 });
 
