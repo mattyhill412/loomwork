@@ -201,7 +201,7 @@ describe("new project", () => {
     unityEnv = { FAKE_UNITY_EXIT: "198", FAKE_UNITY_LOG: log };
     const svc = service();
     const run = await svc.settled((await svc.create(request())).id);
-    expect(run.steps[1]!.error).toBe("Unity has no active licence on this computer. Open Unity Hub, sign in, then try again.");
+    expect(run.steps[1]!.error).toBe("Unity has no active licence on this computer. Open Unity Hub, sign in and leave it open, then try again.");
     expect(run.logTail).toContain("No valid Unity Editor license found");
   });
 

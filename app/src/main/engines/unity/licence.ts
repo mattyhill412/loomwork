@@ -1,6 +1,6 @@
 // Spots a Unity run that failed because Unity has no active licence, so the app can say what to do about it.
 
-export const NO_LICENCE_MESSAGE = "Unity has no active licence on this computer. Open Unity Hub, sign in, then try again.";
+export const NO_LICENCE_MESSAGE = "Unity has no active licence on this computer. Open Unity Hub, sign in and leave it open, then try again.";
 
 /** What Unity's batch mode exits with when it can't get a licence. */
 const NO_LICENCE_EXIT = 198;

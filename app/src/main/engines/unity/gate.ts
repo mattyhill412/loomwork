@@ -5,6 +5,7 @@
 // - give up after `timeoutMs` (default 90 minutes);
 // - an AbortSignal cancels a waiting run (and is passed on so the run itself can be cancelled).
 import { freemem } from "node:os";
+import type { UnityWait } from "@shared/wave9";
 
 export interface UnityGateOptions {
   maxConcurrent?: number;
@@ -40,6 +41,7 @@ export class UnityGate {
   private readonly freeMemory: () => number;
   private active = 0;
   private readonly wakers = new Set<() => void>();
+  private queued = 0;
 
   constructor(opts: UnityGateOptions = {}) {
     this.maxRuns = Math.max(1, opts.maxConcurrent ?? 2);
@@ -72,6 +74,15 @@ export class UnityGate {
     return this.active;
   }
 
+  /** What waiting runs are waiting for (a free slot, or enough free memory), or null when none is. */
+  waitingFor(): UnityWait | null {
+    if (this.queued === 0) return null;
+    if (this.active >= this.maxRuns) return { reason: "slot", runs: this.maxRuns };
+    const free = this.freeMemory();
+    // Rounded so it never reads as enough when it isn't ("8 GB free, needs 8 GB").
+    return free < this.minFree ? { reason: "memory", freeGb: Math.floor((free / GB) * 10) / 10, needGb: Math.round((this.minFree / GB) * 10) / 10 } : null;
+  }
+
   /**
    * test-speed: how many runs could start right now, counting free slots and RAM for each one (at least 1, so a
    * caller always has its usual one-at-a-time path; that one still waits in acquire like any run).
@@ -99,7 +110,12 @@ export class UnityGate {
       }
       const left = deadline - Date.now();
       if (left <= 0) throw new GateTimeoutError(this.timeoutMs);
-      await this.waitForChange(Math.min(left, this.pollMs), signal);
+      this.queued++;
+      try {
+        await this.waitForChange(Math.min(left, this.pollMs), signal);
+      } finally {
+        this.queued--;
+      }
     }
   }
 

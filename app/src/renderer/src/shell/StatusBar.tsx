@@ -34,6 +34,9 @@ export function StatusBar({ data, onOpenGit, children }: StatusBarProps): ReactE
         Git {data.git.text}
       </button>
       {children}
+      <PartBoundary name="The Unity notice" as="chip">
+        <UnityWaitChip />
+      </PartBoundary>
       <PartBoundary name="The usage notice" as="chip">
         <UsageStatusChip />
       </PartBoundary>
@@ -48,4 +51,5 @@ export function StatusBar({ data, onOpenGit, children }: StatusBarProps): ReactE
   );
 }
 import { UsageStatusChip } from "../views/usage/StatusChip"; // usage-view: near/over warning chip
+import { UnityWaitChip } from "./UnityWaitChip";
 import { UpdateStatusChip } from "../views/settings/UpdateChip"; // update-notice: "Update: 0.9.2" chip

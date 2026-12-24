@@ -10,7 +10,7 @@ const GB = 1024 ** 3;
 export interface WorkerLimitsDeps {
   settings: { get<T = unknown>(key: string): T | null; set(key: string, value: unknown): void };
   registry: Pick<AgentRegistry, "setCap" | "cap" | "runningCount" | "queuedIds">;
-  gate: Pick<UnityGate, "setLimits">;
+  gate: Pick<UnityGate, "setLimits"> & Partial<Pick<UnityGate, "waitingFor">>;
 }
 
 export interface WorkerLimitsService {
@@ -39,7 +39,10 @@ export function createWorkerLimits(deps: WorkerLimitsDeps): WorkerLimitsService 
       apply(next);
       return next;
     },
-    use: () => ({ running: deps.registry.runningCount, waiting: deps.registry.queuedIds.length, cap: deps.registry.cap }),
+    use() {
+      const unityWait = deps.gate.waitingFor?.();
+      return { running: deps.registry.runningCount, waiting: deps.registry.queuedIds.length, cap: deps.registry.cap, ...(unityWait ? { unityWait } : {}) };
+    },
   };
 }
 

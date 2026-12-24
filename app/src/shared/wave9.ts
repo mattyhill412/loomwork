@@ -352,6 +352,16 @@ export interface WorkerUse {
   running: number;
   waiting: number;
   cap: number;
+  /** Set while a Unity run (a check, test, export or build) can't start yet. */
+  unityWait?: UnityWait;
+}
+
+export type UnityWait = { reason: "memory"; freeGb: number; needGb: number } | { reason: "slot"; runs: number };
+
+/** "Unity is waiting for memory: 7.3 GB free, needs 8 GB". */
+export function unityWaitSentence(w: UnityWait): string {
+  if (w.reason === "slot") return "Unity is waiting for another Unity run to finish";
+  return `Unity is waiting for memory: ${w.freeGb} GB free, needs ${w.needGb} GB`;
 }
 
 /** "3 of 4 running, 1 waiting". */
